@@ -365,7 +365,7 @@ The root layout shows the **disclaimer banner** on every page.
 
 - Secrets live only in Vercel environment variables (and a local `.env` that git ignores). The repo contains only `.env.example`.
 - Only public or dummy plans are used, because Gemini is outside MyGovUC. The plan creation form shows this reminder.
-- There is no login in v1. Anyone with the URL can use the app. **Open risk:** consider Vercel Deployment Protection (password or Vercel login) on the deployed URL, even for a pilot.
+- There is no login in v1. The deployed URLs sit behind Vercel Deployment Protection (Vercel Authentication, All Deployments), so only people given access or a Shareable Link can open them (section 13, question 3).
 - No PDF upload in the app (out of scope), which also removes a whole class of upload risks.
 
 ---
@@ -413,6 +413,6 @@ The build tickets are in [`tickets/`](tickets/README.md), mapped to section 11.
 
 1. ~~A dimension where every item is N/A: how should its weight be handled?~~ **Decided: "not scored", 0 points, weight not spread** (ticket 03, section 6).
 2. ~~Should the **(+)** and **(+t)** columns in section 5 be added?~~ **Decided: yes** (ticket 01).
-3. Turn on Vercel Deployment Protection for the pilot URL? Decide **before ticket 07 goes live**: with no login, anyone with the URL can run Gemini reviews and use up the quota.
+3. ~~Turn on Vercel Deployment Protection for the pilot URL?~~ **Decided and applied (3 Dec 2026):** Vercel Authentication for **All Deployments** (free on the Hobby plan), so every URL, production included, needs a Vercel login. Pilot officers get in with a Shareable Link from the deployment page; Hobby allows only one outside person to be added by name.
 4. The brief puts plan notes in the plan's language and keeps the UI in English. Confirm that the CSV export follows the same rule. (needed by ticket 09)
 5. ~~Neon driver: WebSocket `Pool` or HTTP?~~ **Decided: WebSocket `Pool`** via `drizzle-orm/neon-serverless`, confirmed against current Neon/Drizzle docs (ticket 01). Changes and their audit rows save in one transaction (section 2).

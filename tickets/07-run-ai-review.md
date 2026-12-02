@@ -3,7 +3,7 @@
 **Build step:** 4 · **Depends on:** 05, 06 · **Blocks:** 09, 10, 12
 
 ## Before it goes live
-Decide on **Vercel Deployment Protection** (ARCHITECTURE.md §13 q3) before this ticket is deployed. There is no login, so anyone with the URL could run reviews and use up the Gemini quota.
+**Vercel Deployment Protection** is on (ARCHITECTURE.md §13 q3): Vercel Authentication for All Deployments, applied 3 Dec 2026. Keep it on: there is no app login, so an open URL would let anyone run reviews and use up the Gemini quota.
 
 ## First step (carried from ticket 06)
 Before any other work: put `GEMINI_API_KEY` and `GEMINI_MODEL` in local `.env`, run `npm run ai:check` on the seed plan, and confirm it returns 28 items and up to 10 draft actions. Check two quotes against `seed/seberang-perai.txt`. Fix anything this finds in `src/ai/` first, as its own commit.
@@ -37,7 +37,7 @@ Also consider: the Verify screen flags only `page-mismatch` quotes. A quote not 
 - [ ] The review records the model name, rubric version and prompt version
 - [ ] Two runs on the same plan show the repeat-run check on Plan detail
 - [ ] A forced failure (bad API key) shows an error and saves nothing
-- [ ] Deployment Protection decision made and applied
+- [x] Deployment Protection decision made and applied (3 Dec 2026)
 - [ ] Screen still matches its mockup
 
 ## How to test

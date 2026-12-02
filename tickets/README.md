@@ -31,7 +31,7 @@
 2. **02** and **04**
 3. **05**: a manual review makes Verify, Result and audit testable without Gemini
 4. **06**, **08** and **11**
-5. **07**: needs the Deployment Protection decision before going live
+5. **07**: Deployment Protection is on (decided 3 Dec 2026)
 6. **09**: needs draft actions from 07
 7. **10** and **12**
 
@@ -42,7 +42,7 @@
 | Add the **(+)** columns from ARCHITECTURE.md §5 | **Decided: yes** | 01 |
 | Use the Neon **WebSocket Pool** driver (the HTTP driver cannot run transactions) | **Decided: yes** | 01 |
 | Weight of a dimension where every item is N/A | Decided: "not scored", weight not spread | 03 |
-| Turn on Vercel Deployment Protection for the pilot URL | Open | 07 (before it goes live) |
+| Turn on Vercel Deployment Protection for the pilot URL | **Decided: yes**, Vercel Authentication for All Deployments, applied 3 Dec 2026 | 07 |
 | Language of the CSV export | Open | 09 |
 
 ## Inputs the plan owner provides
