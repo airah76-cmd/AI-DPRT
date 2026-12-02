@@ -14,6 +14,7 @@ import {
   type ReviewResult,
   type ScoreRowLite,
 } from '../lib/review-summary'
+import { logChange } from './audit'
 
 // ---------- shapes sent to the browser ----------
 
@@ -146,10 +147,15 @@ export const createPlan = createServerFn({ method: 'POST' })
     const parsed = newPlanSchema.safeParse(data)
     if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) }
     const { pbtName, title, year, planText, missingDocuments } = parsed.data
-    const [row] = await withDb((db) =>
-      db.insert(plans).values({ pbtName, title, year, planText, missingDocuments }).returning({ id: plans.id }),
+    // The plan and its audit row are saved together, or not at all.
+    const planId = await withDb((db) =>
+      db.transaction(async (tx) => {
+        const [row] = await tx.insert(plans).values({ pbtName, title, year, planText, missingDocuments }).returning({ id: plans.id })
+        await logChange(tx, { entity: 'plan', entityId: row.id, field: 'created', oldValue: null, newValue: `${pbtName} ${year}` })
+        return row.id
+      }),
     )
-    return { ok: true, planId: row.id }
+    return { ok: true, planId }
   })
 
 /** Plan detail screen. Returns null when there is no plan with this id. */

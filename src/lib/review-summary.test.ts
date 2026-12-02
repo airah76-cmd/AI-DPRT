@@ -11,7 +11,12 @@ describe('progressOf', () => {
     expect(progressOf(rows((_, i) => (i < 3 ? { status: 'accepted', finalScore: 2 } : {})))).toEqual({ done: 3, total: 28, complete: false })
   })
   it('is not complete with no scores', () => {
-    expect(progressOf([]).complete).toBe(false)
+    expect(progressOf([])).toEqual({ done: 0, total: 28, complete: false })
+  })
+  it('is not complete when rubric items are missing, even if every row is verified', () => {
+    const verified = rows(() => ({ status: 'accepted', finalScore: 2 }))
+    expect(progressOf(verified).complete).toBe(true)
+    expect(progressOf(verified.slice(0, 27))).toEqual({ done: 27, total: 28, complete: false })
   })
 })
 

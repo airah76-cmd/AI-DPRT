@@ -1,5 +1,6 @@
 // Pure helpers that turn saved criterion scores into what the plan screens show.
 // No database access, so they can be unit-tested.
+import { ALL_ITEMS } from '../rubric'
 import { calculate, type Rating, type Score } from '../scoring'
 
 /** The parts of a criterion_scores row these helpers need. */
@@ -14,9 +15,16 @@ export type ScoreRowLite = {
 export type Progress = { done: number; total: number; complete: boolean }
 export type ReviewResult = { overall: number; rating: Rating }
 
+const RUBRIC_IDS = new Set(ALL_ITEMS.map((i) => i.id))
+
+/**
+ * Verified items out of the 28 in the rubric. Complete only when every rubric
+ * item has a verified row: a review with missing rows is never complete.
+ */
 export function progressOf(scores: ScoreRowLite[]): Progress {
-  const done = scores.filter((s) => s.status !== 'pending').length
-  return { done, total: scores.length, complete: scores.length > 0 && done === scores.length }
+  const verified = new Set(scores.filter((s) => s.status !== 'pending' && RUBRIC_IDS.has(s.criterionId)).map((s) => s.criterionId))
+  const total = RUBRIC_IDS.size
+  return { done: verified.size, total, complete: verified.size === total }
 }
 
 /** The officer's final score for one item: null when marked N/A. */
