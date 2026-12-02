@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Icon, Pill, SampleDataNote } from '../components/ui'
 import { DIMENSIONS, RUBRIC_VERSION, findItem } from '../rubric'
-import { calculate, type Rating } from '../scoring'
+import { calculate, formatScore, type Rating } from '../scoring'
 import { confirmPolicy, progress, scoreMap, scoresFor, useStore } from '../data/store'
 import { downloadCsv, scoreLabel } from '../lib/format'
 
@@ -91,7 +91,7 @@ function ResultPage() {
             Overall score
           </span>
           <span className="big-number">
-            {r.overall.toFixed(1)}
+            {formatScore(r.overall)}
             <small> / 100</small>
           </span>
         </section>
@@ -155,16 +155,16 @@ function ResultPage() {
                   <td className="mono" style={{ color: 'var(--text-2)' }}>
                     {d.scores.map((x) => scoreLabel(x)).join(' ')}
                   </td>
-                  <td className="num">{d.average === null ? 'all N/A' : d.average.toFixed(2)}</td>
+                  <td className="num">{d.scored && d.average !== null ? d.average.toFixed(2) : 'not scored'}</td>
                   <td className="num">{d.weight}</td>
                   <td className="num" style={{ fontWeight: 600 }}>
-                    {d.points.toFixed(2)}
+                    {d.scored ? d.points.toFixed(2) : '—'}
                   </td>
                 </tr>
               ))}
               <tr className="total">
                 <td colSpan={4}>Overall score</td>
-                <td className="num">{r.overall.toFixed(1)}</td>
+                <td className="num">{formatScore(r.overall)}</td>
               </tr>
             </tbody>
           </table>
@@ -195,6 +195,12 @@ function ResultPage() {
             <p className="hint">
               Not gaps:{' '}
               {notGaps.map((i) => `${i.criticalGap} (${i.id} scored ${scoreLabel(scoreMap(scores)[i.id])})`).join(', ')}.
+            </p>
+          )}
+          {r.criticalNotApplicable.length > 0 && (
+            <p className="hint" style={{ color: 'var(--warn-text)', fontWeight: 600 }}>
+              Critical items marked N/A (not counted as gaps; check the reason):{' '}
+              {r.criticalNotApplicable.map((c) => `${c.code} (${c.id})`).join(', ')}.
             </p>
           )}
         </section>
