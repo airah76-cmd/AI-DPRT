@@ -1,4 +1,6 @@
-import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-router'
+import { useState } from 'react'
+import { Link, createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router'
+import { createManualReview } from '../server/reviews'
 import { Icon, PageLoadError, PageLoading, Pill } from '../components/ui'
 import { formatScore } from '../scoring'
 import { RUBRIC_VERSION } from '../rubric'
@@ -36,6 +38,43 @@ function PlanNotFound() {
         </Link>
       </div>
     </main>
+  )
+}
+
+/** Creates a manual review (or reopens the unfinished one) and opens Verify. */
+function ScoreManuallyButton({ planId }: { planId: string }) {
+  const navigate = useNavigate()
+  const [starting, setStarting] = useState(false)
+  const [error, setError] = useState('')
+
+  async function start() {
+    setStarting(true)
+    setError('')
+    try {
+      const result = await createManualReview({ data: { planId } })
+      if (!result.ok) {
+        setError(result.error)
+        setStarting(false)
+        return
+      }
+      await navigate({ to: '/reviews/$reviewId/verify', params: { reviewId: result.reviewId } })
+    } catch {
+      setError('Could not start the manual review. Check your connection and try again.')
+      setStarting(false)
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="btn" onClick={start} disabled={starting} aria-busy={starting}>
+        {starting ? 'Starting…' : 'Score manually'}
+      </button>
+      {error && (
+        <span role="alert" className="error">
+          {error}
+        </span>
+      )}
+    </>
   )
 }
 
@@ -80,16 +119,13 @@ function PlanDetailPage() {
               </div>
             </dl>
             <div className="row">
-              {/* Paused until reviews are saved in the database (tickets 05 and 07). */}
+              {/* Paused until the Gemini review is connected (ticket 07). */}
               <button type="button" className="btn primary" disabled title="Arrives in build step 4">
                 <Icon.play />
                 Run AI review (step 4)
               </button>
-              <button type="button" className="btn" disabled title="Arrives in build step 3">
-                Score manually (step 3)
-              </button>
+              <ScoreManuallyButton planId={plan.id} />
             </div>
-            <span className="hint">Reviews are not connected to the database yet. Manual scoring comes first, then the AI review.</span>
           </section>
 
           <section className="card flush" aria-labelledby="revHead">

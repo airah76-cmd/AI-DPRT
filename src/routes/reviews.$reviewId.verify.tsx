@@ -1,44 +1,106 @@
 import { useState } from 'react'
-import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { Icon, Pill, ProgressBar, SampleDataNote, ScoreChip } from '../components/ui'
+import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-router'
+import { Icon, PageLoadError, PageLoading, Pill, ProgressBar, ScoreChip } from '../components/ui'
 import { DIMENSIONS, findItem } from '../rubric'
 import type { Score } from '../scoring'
-import { acceptScore, editScore, progress, scoresFor, useStore } from '../data/store'
-import type { CriterionScore } from '../data/types'
 import { scoreLabel } from '../lib/format'
+import { progressOf } from '../lib/review-summary'
+import { NOTE_MAX, checkEdit } from '../lib/score-rules'
+import { getReview, type ReviewDetail, type VerifyScore } from '../server/reviews'
+import { acceptScore, editScore, type SaveScoreResult } from '../server/scores'
 
 export const Route = createFileRoute('/reviews/$reviewId/verify')({
+  loader: async ({ params }) => {
+    const detail = await getReview({ data: { reviewId: params.reviewId } })
+    if (!detail) throw notFound()
+    return detail
+  },
   component: VerifyPage,
+  pendingComponent: () => <PageLoading label="Loading review…" />,
+  errorComponent: VerifyError,
+  notFoundComponent: ReviewNotFound,
 })
+
+function VerifyError() {
+  const router = useRouter()
+  return <PageLoadError what="this review" retry={() => router.invalidate()} />
+}
+
+function ReviewNotFound() {
+  return (
+    <main className="page narrow">
+      <nav aria-label="Breadcrumb" className="crumbs">
+        <Link to="/">Plans</Link> / Not found
+      </nav>
+      <h1>Review not found</h1>
+      <p className="lead">There is no review at this address. Open it from its plan instead.</p>
+      <div>
+        <Link to="/" className="btn primary">
+          Back to plans
+        </Link>
+      </div>
+    </main>
+  )
+}
 
 type Filter = 'all' | 'pending' | 'flagged'
 
+/** Why an item is flagged: a page mismatch, or the checks listed in ai_flags (ticket 06). */
+function flagReasons(s: VerifyScore): string[] {
+  return [...(s.quoteCheck === 'page-mismatch' ? [s.quoteCheckNote || 'Quote found on a different page'] : []), ...s.aiFlags]
+}
+
+/** The officer's final score for display: N/A when final_is_na. */
+const finalOf = (s: VerifyScore): Score => (s.finalIsNa ? null : s.finalScore)
+
 function VerifyPage() {
   const { reviewId } = Route.useParams()
-  const review = useStore((s) => s.reviews.find((r) => r.id === reviewId))
-  const plan = useStore((s) => s.plans.find((p) => p.id === review?.planId))
-  const scores = useStore((s) => scoresFor(s, reviewId))
+  const detail = Route.useLoaderData()
+  // Keyed by review: the saved rows replace these as each save comes back.
+  return <VerifyScreen key={reviewId} detail={detail} />
+}
+
+function VerifyScreen({ detail }: { detail: ReviewDetail }) {
+  const { review, plan, missingDocuments } = detail
+  const reviewId = review.id
+  const manual = review.kind === 'manual'
+  const [scores, setScores] = useState(detail.scores)
   const [dimId, setDimId] = useState<number>(() => {
-    const firstPending = scores.find((s) => s.status === 'pending')
+    const firstPending = detail.scores.find((s) => s.status === 'pending')
     return firstPending ? Number(firstPending.criterionId.split('.')[0]) : 1
   })
   const [filter, setFilter] = useState<Filter>('all')
   const [editing, setEditing] = useState<string | null>(null)
 
-  if (!review || !plan) throw notFound()
-
-  const p = progress(scores)
+  const p = progressOf(scores)
   const dim = DIMENSIONS.find((d) => d.id === dimId) ?? DIMENSIONS[0]
   const byId = new Map(scores.map((s) => [s.criterionId, s]))
   const dimIndex = DIMENSIONS.indexOf(dim)
   const prev = DIMENSIONS[dimIndex - 1]
   const next = DIMENSIONS[dimIndex + 1]
-  const missingDocs = [...new Set([...plan.missingDocuments, ...review.aiMissingDocuments])]
 
   const visible = dim.items
     .map((i) => byId.get(i.id))
-    .filter((s): s is CriterionScore => !!s)
-    .filter((s) => (filter === 'pending' ? s.status === 'pending' : filter === 'flagged' ? s.quoteCheck === 'page-mismatch' : true))
+    .filter((s): s is VerifyScore => !!s)
+    .filter((s) => (filter === 'pending' ? s.status === 'pending' : filter === 'flagged' ? flagReasons(s).length > 0 : true))
+
+  /** Runs a save; only a successful save changes what the card shows. */
+  async function save(run: () => Promise<SaveScoreResult>): Promise<string | null> {
+    try {
+      const result = await run()
+      if (!result.ok) return result.error
+      setScores((all) => all.map((s) => (s.criterionId === result.score.criterionId ? result.score : s)))
+      setEditing(null)
+      return null
+    } catch {
+      return 'Could not save. Check your connection and try again.'
+    }
+  }
+
+  const goTo = (id: number) => {
+    setDimId(id)
+    setEditing(null)
+  }
 
   return (
     <main className="page">
@@ -52,8 +114,12 @@ function VerifyPage() {
 
       <div className="page-head">
         <div className="titles">
-          <h1>Verify AI scores</h1>
-          <p className="lead">Accept each draft, or edit the score and note. Every change is logged.</p>
+          <h1>{manual ? 'Score manually' : 'Verify AI scores'}</h1>
+          <p className="lead">
+            {manual
+              ? 'Enter a score and a note for each item. Every change is logged.'
+              : 'Accept each draft, or edit the score and note. Every change is logged.'}
+          </p>
         </div>
         <Link to="/reviews/$reviewId/result" params={{ reviewId }} className={p.complete ? 'btn primary' : 'btn'}>
           {p.complete ? 'View result →' : 'View result (provisional)'}
@@ -72,18 +138,18 @@ function VerifyPage() {
         <ProgressBar value={p.done} total={p.total} />
       </section>
 
-      {(missingDocs.length > 0 || review.aiPolicyReference) && (
+      {(missingDocuments.length > 0 || review.policyReference) && (
         <div role="note" className="banner warn">
           <Icon.warn />
           <span>
-            {missingDocs.length > 0 && (
+            {missingDocuments.length > 0 && (
               <>
-                <strong>Missing documents:</strong> {missingDocs.join(', ')} are referred to but not provided. Scores may be understated.{' '}
+                <strong>Missing documents:</strong> {missingDocuments.join(', ')} are referred to but not provided. Scores may be understated.{' '}
               </>
             )}
-            {review.aiPolicyReference && (
+            {review.policyReference && (
               <>
-                <strong>Policy reference found:</strong> {review.aiPolicyReference}
+                <strong>Policy reference found:</strong> {review.policyReference}
                 {review.policyConfirmed ? ' (confirmed).' : ' — confirm it on the result page.'}
               </>
             )}
@@ -94,17 +160,14 @@ function VerifyPage() {
       <div className="split">
         <nav aria-label="Dimensions" className="dim-nav" style={{ flex: '1 1 240px', minWidth: 0 }}>
           {DIMENSIONS.map((d) => {
-            const done = d.items.filter((i) => byId.get(i.id)?.status !== 'pending').length
+            const done = d.items.filter((i) => (byId.get(i.id)?.status ?? 'pending') !== 'pending').length
             return (
               <button
                 key={d.id}
                 type="button"
                 className={d.id === dim.id ? 'active' : ''}
                 aria-current={d.id === dim.id ? 'true' : undefined}
-                onClick={() => {
-                  setDimId(d.id)
-                  setEditing(null)
-                }}
+                onClick={() => goTo(d.id)}
               >
                 <span>
                   {d.id}. {d.shortTitle}
@@ -137,27 +200,25 @@ function VerifyPage() {
             <CriterionCard
               key={s.criterionId}
               s={s}
+              manual={manual}
               isEditing={editing === s.criterionId}
               onEdit={() => setEditing(s.criterionId)}
               onCancel={() => setEditing(null)}
-              onAccept={() => acceptScore(reviewId, s.criterionId)}
-              onSave={(score, note) => {
-                editScore(reviewId, s.criterionId, score, note)
-                setEditing(null)
-              }}
+              onAccept={() => save(() => acceptScore({ data: { reviewId, criterionId: s.criterionId } }))}
+              onSave={(score, note) => save(() => editScore({ data: { reviewId, criterionId: s.criterionId, score, note } }))}
             />
           ))}
 
           <div className="row between">
             {prev ? (
-              <button type="button" className="btn" onClick={() => setDimId(prev.id)}>
+              <button type="button" className="btn" onClick={() => goTo(prev.id)}>
                 ← {prev.id}. {prev.shortTitle}
               </button>
             ) : (
               <span />
             )}
             {next ? (
-              <button type="button" className="btn primary" onClick={() => setDimId(next.id)}>
+              <button type="button" className="btn primary" onClick={() => goTo(next.id)}>
                 {next.id}. {next.shortTitle} →
               </button>
             ) : (
@@ -168,31 +229,45 @@ function VerifyPage() {
           </div>
         </div>
       </div>
-      <SampleDataNote />
     </main>
   )
 }
 
 function CriterionCard({
   s,
+  manual,
   isEditing,
   onEdit,
   onCancel,
   onAccept,
   onSave,
 }: {
-  s: CriterionScore
+  s: VerifyScore
+  manual: boolean
   isEditing: boolean
   onEdit: () => void
   onCancel: () => void
-  onAccept: () => void
-  onSave: (score: Score, note: string) => void
+  /** Resolves to an error message, or null when saved. */
+  onAccept: () => Promise<string | null>
+  onSave: (score: Score, note: string) => Promise<string | null>
 }) {
   const item = findItem(s.criterionId)!
   const headingId = `h-${s.criterionId}`
   const cls = isEditing ? 'card selected' : s.status === 'pending' ? 'card' : 'card done'
+  const flags = flagReasons(s)
+  const [accepting, setAccepting] = useState(false)
+  const [acceptError, setAcceptError] = useState('')
+
+  async function accept() {
+    setAccepting(true)
+    setAcceptError('')
+    const error = await onAccept()
+    setAccepting(false)
+    if (error) setAcceptError(error)
+  }
+
   return (
-    <article className={cls} style={{ padding: 20, gap: 12 }} aria-labelledby={headingId}>
+    <article className={cls} style={{ padding: 20, gap: 12 }} aria-labelledby={headingId} aria-busy={accepting}>
       <div className="row between" style={{ alignItems: 'flex-start' }}>
         <div className="stack tight" style={{ minWidth: 0, gap: 6 }}>
           <div className="row" style={{ gap: 8 }}>
@@ -203,46 +278,80 @@ function CriterionCard({
           </div>
           <span className="hint">4 looks like: {item.fourLooksLike}</span>
         </div>
-        <div className="row" style={{ gap: 8 }}>
-          <span className="hint">AI score</span>
-          <ScoreChip score={s.aiScore} />
-        </div>
+        {!manual && (
+          <div className="row" style={{ gap: 8 }}>
+            <span className="hint">AI score</span>
+            <ScoreChip score={s.aiScore} />
+          </div>
+        )}
       </div>
 
-      {s.aiQuote && (
-        <blockquote lang="ms" className="quote">
-          “{s.aiQuote}”
-        </blockquote>
+      {!manual && (
+        <>
+          {s.aiQuote && (
+            <blockquote lang="ms" className="quote">
+              “{s.aiQuote}”
+            </blockquote>
+          )}
+          <div className="row" style={{ gap: '8px 16px', fontSize: 13 }}>
+            <span style={{ color: 'var(--text-2)' }}>
+              <strong>Location:</strong> {s.aiLocation}
+            </span>
+            {s.quoteCheckNote && (
+              <Pill tone={s.quoteCheck === 'found' ? 'green' : s.quoteCheck === 'page-mismatch' ? 'orange' : 'grey'}>{s.quoteCheckNote}</Pill>
+            )}
+          </div>
+          <p style={{ fontSize: 14, color: 'var(--text-2)' }}>
+            <strong style={{ color: 'var(--text)' }}>AI note:</strong> {s.aiNote}
+          </p>
+        </>
       )}
-      <div className="row" style={{ gap: '8px 16px', fontSize: 13 }}>
-        <span style={{ color: 'var(--text-2)' }}>
-          <strong>Location:</strong> {s.aiLocation}
-        </span>
-        <Pill tone={s.quoteCheck === 'found' ? 'green' : s.quoteCheck === 'page-mismatch' ? 'orange' : 'grey'}>{s.quoteCheckNote}</Pill>
-      </div>
-      <p style={{ fontSize: 14, color: 'var(--text-2)' }}>
-        <strong style={{ color: 'var(--text)' }}>AI note:</strong> {s.aiNote}
-      </p>
+
+      {flags.length > 0 && (
+        <div className="note-warn" style={{ fontSize: 14 }}>
+          <strong>Flagged:</strong>
+          <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+            {flags.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {isEditing ? (
-        <EditForm s={s} onCancel={onCancel} onSave={onSave} />
+        <EditForm s={s} manual={manual} onCancel={onCancel} onSave={onSave} />
       ) : s.status === 'pending' ? (
-        <div className="card-actions">
-          <button type="button" className="btn primary" onClick={onAccept}>
-            <Icon.check />
-            Accept {scoreLabel(s.aiScore)}
-          </button>
-          <button type="button" className="btn" onClick={onEdit}>
-            Edit score or note
-          </button>
+        <div className="card-actions" style={{ flexWrap: 'wrap' }}>
+          {manual ? (
+            <button type="button" className="btn primary" onClick={onEdit}>
+              Enter score and note
+            </button>
+          ) : (
+            <>
+              <button type="button" className="btn primary" onClick={accept} disabled={accepting}>
+                <Icon.check />
+                {accepting ? 'Saving…' : `Accept ${scoreLabel(s.aiScore)}`}
+              </button>
+              <button type="button" className="btn" onClick={onEdit} disabled={accepting}>
+                Edit score or note
+              </button>
+            </>
+          )}
+          {acceptError && (
+            <span role="alert" className="error">
+              {acceptError}
+            </span>
+          )}
         </div>
       ) : (
         <div className="card-actions" style={{ justifyContent: 'space-between' }}>
           <span className="done-line">
             <Icon.check />
             {s.status === 'edited'
-              ? `Edited to ${scoreLabel(s.finalScore)} by officer · logged`
-              : `Accepted ${scoreLabel(s.finalScore)} · logged`}
+              ? manual
+                ? `Scored ${scoreLabel(finalOf(s))} by officer · logged`
+                : `Edited to ${scoreLabel(finalOf(s))} by officer · logged`
+              : `Accepted ${scoreLabel(finalOf(s))} · logged`}
           </span>
           <button type="button" className="btn ghost small" onClick={onEdit}>
             Change
@@ -267,24 +376,50 @@ const OPTIONS: { label: string; value: Score }[] = [
   { label: 'N/A', value: null },
 ]
 
-function EditForm({ s, onCancel, onSave }: { s: CriterionScore; onCancel: () => void; onSave: (score: Score, note: string) => void }) {
-  const start = s.status === 'pending' ? s.aiScore : (s.finalScore ?? null)
-  const [score, setScore] = useState<Score>(start)
+function EditForm({
+  s,
+  manual,
+  onCancel,
+  onSave,
+}: {
+  s: VerifyScore
+  manual: boolean
+  onCancel: () => void
+  onSave: (score: Score, note: string) => Promise<string | null>
+}) {
+  // Start from the officer's saved score; for a pending AI item, from the AI score;
+  // for a pending manual item, nothing is chosen yet.
+  const start: Score | undefined = s.status !== 'pending' ? finalOf(s) : manual ? undefined : s.aiScore
+  const [score, setScore] = useState<Score | undefined>(start)
   const [note, setNote] = useState(s.status === 'edited' ? s.finalNote : '')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const name = `score-${s.criterionId}`
 
-  function save() {
-    if (!note.trim()) {
-      setError(score === null ? 'Explain why this item cannot apply.' : 'Add a note explaining your score.')
+  async function save() {
+    if (score === undefined) {
+      setError('Choose a score, or N/A.')
       return
     }
-    onSave(score, note.trim())
+    // Same rule as the server; the server checks again.
+    const checked = checkEdit(score, note)
+    if (!checked.ok) {
+      setError(checked.error)
+      return
+    }
+    setSaving(true)
+    setError('')
+    const failed = await onSave(score, checked.note)
+    // On success the card closes; on failure keep the form and show why.
+    if (failed) {
+      setSaving(false)
+      setError(failed)
+    }
   }
 
   return (
     <div className="card-actions" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
-      <fieldset className="score-picker">
+      <fieldset className="score-picker" disabled={saving}>
         <legend>Your score</legend>
         {OPTIONS.map((o) => (
           <label key={o.label} className={score === o.value ? 'on' : ''}>
@@ -294,15 +429,19 @@ function EditForm({ s, onCancel, onSave }: { s: CriterionScore; onCancel: () => 
         ))}
       </fieldset>
       <label className="field">
-        Your note (reason)
-        <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
-        {error && <span className="error">{error}</span>}
+        {score === null ? 'Why this item cannot apply' : 'Your note (reason)'}
+        <textarea rows={3} value={note} maxLength={NOTE_MAX} disabled={saving} onChange={(e) => setNote(e.target.value)} />
+        {error && (
+          <span role="alert" className="error">
+            {error}
+          </span>
+        )}
       </label>
       <div className="row">
-        <button type="button" className="btn primary" onClick={save}>
-          Save change
+        <button type="button" className="btn primary" onClick={save} disabled={saving} aria-busy={saving}>
+          {saving ? 'Saving…' : manual && s.status === 'pending' ? 'Save score' : 'Save change'}
         </button>
-        <button type="button" className="btn" onClick={onCancel}>
+        <button type="button" className="btn" onClick={onCancel} disabled={saving}>
           Cancel
         </button>
       </div>

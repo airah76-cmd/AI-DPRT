@@ -5,8 +5,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { withDb, type Db } from '../src/db/client.ts'
 import { auditLog, criterionScores, plans } from '../src/db/schema.ts'
-import { createManualReviewIn, getReviewIn } from '../src/server/reviews.ts'
-import { acceptScoreIn, editScoreIn } from '../src/server/scores.ts'
+import { acceptScoreIn, createManualReviewIn, editScoreIn, getReviewIn } from '../src/server/review-store.ts'
 
 class Rollback extends Error {}
 
