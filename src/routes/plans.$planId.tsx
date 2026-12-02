@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
 import { Icon, Pill, SampleDataNote } from '../components/ui'
-import { calculate } from '../scoring'
+import { calculate, formatScore } from '../scoring'
 import { RUBRIC_VERSION } from '../rubric'
 import { createSampleAiReview, progress, reviewsFor, scoreMap, scoresFor, useStore } from '../data/store'
 import { countPages, formatDate } from '../lib/format'
@@ -162,7 +162,7 @@ function PlanDetailPage() {
                             </Pill>
                           )}
                         </td>
-                        <td>{result ? `${result.overall.toFixed(1)} · ${result.rating}` : <span style={{ color: 'var(--muted)' }}>Provisional</span>}</td>
+                        <td>{result ? `${formatScore(result.overall)} · ${result.rating}` : <span style={{ color: 'var(--muted)' }}>Provisional</span>}</td>
                         <td>
                           {p.complete ? (
                             <Link to="/reviews/$reviewId/result" params={{ reviewId: review.id }} style={{ fontWeight: 600 }}>

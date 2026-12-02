@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { Icon, Pill, SampleDataNote } from '../components/ui'
-import { calculate } from '../scoring'
+import { calculate, formatScore } from '../scoring'
 import { progress, reviewsFor, scoreMap, scoresFor, useStore } from '../data/store'
 
 export const Route = createFileRoute('/')({
@@ -84,7 +84,7 @@ function PlansPage() {
                     )}
                   </td>
                   <td style={{ color: 'var(--muted)' }}>
-                    {result ? `${result.overall.toFixed(1)} · ${result.rating}` : latest ? 'Provisional' : '—'}
+                    {result ? `${formatScore(result.overall)} · ${result.rating}` : latest ? 'Provisional' : '—'}
                   </td>
                   <td>
                     <Link to="/plans/$planId" params={{ planId: plan.id }} style={{ fontWeight: 600, textDecoration: 'none' }}>
