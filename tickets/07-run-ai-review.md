@@ -5,6 +5,11 @@
 ## Before it goes live
 Decide on **Vercel Deployment Protection** (ARCHITECTURE.md §13 q3) before this ticket is deployed. There is no login, so anyone with the URL could run reviews and use up the Gemini quota.
 
+## First step (carried from ticket 06)
+Before any other work: put `GEMINI_API_KEY` and `GEMINI_MODEL` in local `.env`, run `npm run ai:check` on the seed plan, and confirm it returns 28 items and up to 10 draft actions. Check two quotes against `seed/seberang-perai.txt`. Fix anything this finds in `src/ai/` first, as its own commit.
+
+Also consider: the Verify screen flags only `page-mismatch` quotes. A quote not found in the plan text at all (`none` with a quote) probably needs a flag too.
+
 ## Goal
 "Run AI review" on Plan detail calls Gemini for real, saves the draft, and opens the Verify screen.
 

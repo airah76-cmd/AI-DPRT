@@ -25,7 +25,7 @@ Server-only code that sends a plan to Gemini and returns a validated draft revie
 - [ ] Nothing under `src/ai/` or `src/prompts/` is reachable from browser code
 - [ ] Parser tests cover: valid reply, missing id, extra id, long quote, score ≥ 1 with no quote, invalid JSON
 - [ ] Quote-check tests cover found, page mismatch and not found
-- [ ] A manual run on the seed plan returns a valid draft
+- [ ] A manual run on the seed plan returns a valid draft. **Moved to the start of ticket 07** (plan owner's decision, 3 Dec 2026): the Gemini key could not be set locally during ticket 06. `npm run ai:check` is ready to run.
 
 ## How to test
 1. Run `npm test`. The parser and quote-check tests should pass.
