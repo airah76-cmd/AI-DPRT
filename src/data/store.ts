@@ -51,14 +51,6 @@ function log(entity: AuditEntry['entity'], entityId: string, field: string, oldV
   return { id: newId('log'), entity, entityId, field, oldValue, newValue, changedAt: now() }
 }
 
-// ---------- plans ----------
-export function addPlan(input: Omit<Plan, 'id' | 'createdAt'>): string {
-  const id = newId('plan')
-  const plan: Plan = { ...input, id, createdAt: now() }
-  setState({ ...state, plans: [...state.plans, plan], audit: [...state.audit, log('plan', id, 'created', null, plan.title)] })
-  return id
-}
-
 // ---------- reviews ----------
 /** Simulated AI review: copies the sample AI draft with every item pending. Real Gemini call arrives in build step 4. */
 export function createSampleAiReview(planId: string): string {

@@ -67,3 +67,37 @@ export function SampleDataNote() {
     </p>
   )
 }
+
+/** Shown while a page's data loads from the server. */
+export function PageLoading({ label }: { label: string }) {
+  return (
+    <main className="page">
+      <p role="status" className="hint">
+        {label}
+      </p>
+    </main>
+  )
+}
+
+/** Shown when a page's data could not be loaded. `retry` loads it again. */
+export function PageLoadError({ what, retry }: { what: string; retry: () => void }) {
+  return (
+    <main className="page narrow">
+      <div role="alert" className="banner warn">
+        <Icon.warn />
+        <span>
+          <strong>Could not load {what}.</strong> Check your connection and try again. If it keeps happening, the database may be
+          unavailable.
+        </span>
+      </div>
+      <div className="row">
+        <button type="button" className="btn primary" onClick={retry}>
+          Try again
+        </button>
+        <a href="/" className="btn">
+          Back to plans
+        </a>
+      </div>
+    </main>
+  )
+}

@@ -1,24 +1,22 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { Icon, Pill, SampleDataNote } from '../components/ui'
-import { calculate, formatScore } from '../scoring'
-import { progress, reviewsFor, scoreMap, scoresFor, useStore } from '../data/store'
+import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
+import { Icon, PageLoadError, PageLoading, Pill } from '../components/ui'
+import { formatScore } from '../scoring'
+import { listPlans } from '../server/plans'
 
 export const Route = createFileRoute('/')({
+  loader: () => listPlans(),
   component: PlansPage,
+  pendingComponent: () => <PageLoading label="Loading plans…" />,
+  errorComponent: PlansError,
 })
 
+function PlansError() {
+  const router = useRouter()
+  return <PageLoadError what="the plans" retry={() => router.invalidate()} />
+}
+
 function PlansPage() {
-  const rows = useStore((s) =>
-    s.plans.map((plan) => {
-      const latest = reviewsFor(s, plan.id)[0]
-      const scores = latest ? scoresFor(s, latest.id) : []
-      const p = progress(scores)
-      const result = latest && p.complete ? calculate(scoreMap(scores)) : null
-      return { plan, latest, p, result }
-    }),
-  )
-  const awaiting = rows.filter((r) => r.latest && !r.p.complete).length
-  const openActions = useStore((s) => s.actions.filter((a) => a.status !== 'Done').length)
+  const { plans, counts } = Route.useLoaderData()
 
   return (
     <main className="page">
@@ -36,15 +34,15 @@ function PlansPage() {
       <div className="grid-auto">
         <div className="card stat">
           <span className="label">Plans</span>
-          <span className="value">{rows.length}</span>
+          <span className="value">{counts.plans}</span>
         </div>
         <div className="card stat">
           <span className="label">Reviews awaiting verification</span>
-          <span className="value">{awaiting}</span>
+          <span className="value">{counts.awaitingVerification}</span>
         </div>
         <div className="card stat">
           <span className="label">Open actions</span>
-          <span className="value">{openActions}</span>
+          <span className="value">{counts.openActions}</span>
         </div>
       </div>
 
@@ -52,52 +50,67 @@ function PlansPage() {
         <div className="card-head">
           <h2 id="plansHead">All plans</h2>
         </div>
-        <div className="table-wrap">
-          <table className="data" style={{ minWidth: 760 }}>
-            <thead>
-              <tr>
-                <th>PBT</th>
-                <th>Plan title</th>
-                <th>Year</th>
-                <th>Latest review</th>
-                <th>Score</th>
-                <th>
-                  <span className="sr-only">Open</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ plan, latest, p, result }) => (
-                <tr key={plan.id}>
-                  <td style={{ fontWeight: 600 }}>{plan.pbtName}</td>
-                  <td>{plan.title}</td>
-                  <td>{plan.year}</td>
-                  <td>
-                    {!latest ? (
-                      <Pill tone="grey">No review yet</Pill>
-                    ) : p.complete ? (
-                      <Pill tone="green">Complete</Pill>
-                    ) : (
-                      <Pill tone="blue">
-                        Verifying · {p.done} of {p.total}
-                      </Pill>
-                    )}
-                  </td>
-                  <td style={{ color: 'var(--muted)' }}>
-                    {result ? `${formatScore(result.overall)} · ${result.rating}` : latest ? 'Provisional' : '—'}
-                  </td>
-                  <td>
-                    <Link to="/plans/$planId" params={{ planId: plan.id }} style={{ fontWeight: 600, textDecoration: 'none' }}>
-                      Open plan
-                    </Link>
-                  </td>
+        {plans.length === 0 ? (
+          <div className="stack tight" style={{ padding: 20, alignItems: 'flex-start' }}>
+            <p style={{ margin: 0, fontWeight: 600 }}>No plans yet</p>
+            <p className="hint" style={{ margin: 0 }}>
+              Create a plan record and paste its text to start a review.
+            </p>
+            <Link to="/plans/new" className="btn primary">
+              <Icon.plus />
+              New plan
+            </Link>
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table className="data" style={{ minWidth: 760 }}>
+              <thead>
+                <tr>
+                  <th>PBT</th>
+                  <th>Plan title</th>
+                  <th>Year</th>
+                  <th>Latest review</th>
+                  <th>Score</th>
+                  <th>
+                    <span className="sr-only">Open</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {plans.map((plan) => {
+                  const latest = plan.latestReview
+                  return (
+                    <tr key={plan.id}>
+                      <td style={{ fontWeight: 600 }}>{plan.pbtName}</td>
+                      <td>{plan.title}</td>
+                      <td>{plan.year}</td>
+                      <td>
+                        {!latest ? (
+                          <Pill tone="grey">No review yet</Pill>
+                        ) : latest.progress.complete ? (
+                          <Pill tone="green">Complete</Pill>
+                        ) : (
+                          <Pill tone="blue">
+                            Verifying · {latest.progress.done} of {latest.progress.total}
+                          </Pill>
+                        )}
+                      </td>
+                      <td style={{ color: 'var(--muted)' }}>
+                        {latest?.result ? `${formatScore(latest.result.overall)} · ${latest.result.rating}` : latest ? 'Provisional' : '—'}
+                      </td>
+                      <td>
+                        <Link to="/plans/$planId" params={{ planId: plan.id }} style={{ fontWeight: 600, textDecoration: 'none' }}>
+                          Open plan
+                        </Link>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
-      <SampleDataNote />
     </main>
   )
 }

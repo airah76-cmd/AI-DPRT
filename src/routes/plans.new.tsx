@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Icon } from '../components/ui'
-import { addPlan } from '../data/store'
 import { countPages } from '../lib/format'
+import { fieldErrors, newPlanSchema, type NewPlanInput, type PlanFieldErrors } from '../lib/plan-schema'
+import { createPlan } from '../server/plans'
 
 export const Route = createFileRoute('/plans/new')({
   component: NewPlanPage,
@@ -16,7 +17,9 @@ function NewPlanPage() {
   const [missing, setMissing] = useState<string[]>([])
   const [newDoc, setNewDoc] = useState('')
   const [planText, setPlanText] = useState('')
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors] = useState<PlanFieldErrors>({})
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const pages = countPages(planText)
 
@@ -26,19 +29,37 @@ function NewPlanPage() {
     setNewDoc('')
   }
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
-    const errs: Record<string, string> = {}
-    if (!pbtName.trim()) errs.pbtName = 'Enter the PBT name.'
-    if (!title.trim()) errs.title = 'Enter the plan title.'
-    const y = Number(year)
-    if (!Number.isInteger(y) || y < 1980 || y > 2100) errs.year = 'Enter a year such as 2018.'
-    if (!planText.trim()) errs.planText = 'Paste the plan text.'
-    else if (pages.count === 0) errs.planText = 'Add page markers like [p.1] so quotes can be traced to pages.'
-    setErrors(errs)
-    if (Object.keys(errs).length) return
-    const id = addPlan({ pbtName: pbtName.trim(), title: title.trim(), year: y, planText, missingDocuments: missing })
-    navigate({ to: '/plans/$planId', params: { planId: id } })
+    if (saving) return
+    setSaveError(null)
+    const input: NewPlanInput = {
+      pbtName,
+      title,
+      year: year.trim() === '' ? Number.NaN : Number(year.trim()),
+      planText,
+      missingDocuments: missing,
+    }
+    // Same rules as the server, so most mistakes show without a round trip.
+    const checked = newPlanSchema.safeParse(input)
+    if (!checked.success) {
+      setErrors(fieldErrors(checked.error))
+      return
+    }
+    setErrors({})
+    setSaving(true)
+    try {
+      const result = await createPlan({ data: input })
+      if (!result.ok) {
+        setErrors(result.errors)
+        setSaving(false)
+        return
+      }
+      await navigate({ to: '/plans/$planId', params: { planId: result.planId } })
+    } catch {
+      setSaveError('The plan was not saved. Check your connection and try again.')
+      setSaving(false)
+    }
   }
 
   return (
@@ -59,7 +80,7 @@ function NewPlanPage() {
         </span>
       </div>
 
-      <form className="stack" style={{ gap: 24 }} onSubmit={submit} noValidate>
+      <form className="stack" style={{ gap: 24 }} onSubmit={submit} noValidate aria-busy={saving}>
         <section className="card" aria-labelledby="s1">
           <h2 id="s1">1. Plan details</h2>
           <div className="grid-auto">
@@ -120,6 +141,7 @@ function NewPlanPage() {
               Add
             </button>
           </div>
+          {errors.missingDocuments && <span className="error">{errors.missingDocuments}</span>}
         </section>
 
         <section className="card" aria-labelledby="s3">
@@ -147,12 +169,19 @@ function NewPlanPage() {
           </div>
         </section>
 
+        {saveError && (
+          <div role="alert" className="banner warn">
+            <Icon.warn />
+            <span>{saveError}</span>
+          </div>
+        )}
+
         <div className="row end">
           <Link to="/" className="btn">
             Cancel
           </Link>
-          <button type="submit" className="btn primary">
-            Save plan
+          <button type="submit" className="btn primary" disabled={saving}>
+            {saving ? 'Saving…' : 'Save plan'}
           </button>
         </div>
       </form>

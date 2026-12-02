@@ -1,60 +1,47 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
-import { Icon, Pill, SampleDataNote } from '../components/ui'
-import { calculate, formatScore } from '../scoring'
+import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-router'
+import { Icon, PageLoadError, PageLoading, Pill } from '../components/ui'
+import { formatScore } from '../scoring'
 import { RUBRIC_VERSION } from '../rubric'
-import { createSampleAiReview, progress, reviewsFor, scoreMap, scoresFor, useStore } from '../data/store'
 import { countPages, formatDate } from '../lib/format'
+import { getPlan } from '../server/plans'
 
 export const Route = createFileRoute('/plans/$planId')({
+  loader: async ({ params }) => {
+    const detail = await getPlan({ data: { planId: params.planId } })
+    if (!detail) throw notFound()
+    return detail
+  },
   component: PlanDetailPage,
+  pendingComponent: () => <PageLoading label="Loading plan…" />,
+  errorComponent: PlanError,
+  notFoundComponent: PlanNotFound,
 })
 
-function PlanDetailPage() {
-  const { planId } = Route.useParams()
-  const navigate = useNavigate()
-  const plan = useStore((s) => s.plans.find((p) => p.id === planId))
-  const reviews = useStore((s) =>
-    reviewsFor(s, planId).map((r, i, all) => {
-      const scores = scoresFor(s, r.id)
-      const p = progress(scores)
-      return { review: r, run: all.length - i, p, result: p.complete ? calculate(scoreMap(scores)) : null, scores }
-    }),
+function PlanError() {
+  const router = useRouter()
+  return <PageLoadError what="this plan" retry={() => router.invalidate()} />
+}
+
+function PlanNotFound() {
+  return (
+    <main className="page narrow">
+      <nav aria-label="Breadcrumb" className="crumbs">
+        <Link to="/">Plans</Link> / Not found
+      </nav>
+      <h1>Plan not found</h1>
+      <p className="lead">There is no plan at this address. Check the link, or open the plan from the plans list.</p>
+      <div>
+        <Link to="/" className="btn primary">
+          Back to plans
+        </Link>
+      </div>
+    </main>
   )
-  const [running, setRunning] = useState(false)
-  const [pct, setPct] = useState(0)
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null)
+}
 
-  useEffect(() => () => {
-    if (timer.current) clearInterval(timer.current)
-  }, [])
-
-  // When the simulated run reaches 100%, create the draft review and open it for verification.
-  useEffect(() => {
-    if (!running || pct < 100) return
-    if (timer.current) clearInterval(timer.current)
-    setRunning(false)
-    const id = createSampleAiReview(planId)
-    navigate({ to: '/reviews/$reviewId/verify', params: { reviewId: id } })
-  }, [running, pct, planId, navigate])
-
-  if (!plan) throw notFound()
+function PlanDetailPage() {
+  const { plan, reviews, repeatRunDiff } = Route.useLoaderData()
   const pages = countPages(plan.planText)
-
-  // Repeat-run check: how many AI scores differ between the two latest runs.
-  let diff: number | null = null
-  if (reviews.length >= 2) {
-    const [a, b] = reviews
-    const bMap = new Map(b.scores.map((x) => [x.criterionId, x.aiScore]))
-    diff = a.scores.filter((x) => bMap.get(x.criterionId) !== x.aiScore).length
-  }
-
-  function runAiReview() {
-    // Simulated run. Build step 4 replaces this with the real Gemini server function.
-    setRunning(true)
-    setPct(0)
-    timer.current = setInterval(() => setPct((v) => Math.min(100, v + 10)), 200)
-  }
 
   return (
     <main className="page">
@@ -93,26 +80,16 @@ function PlanDetailPage() {
               </div>
             </dl>
             <div className="row">
-              <button type="button" className="btn primary" onClick={runAiReview} disabled={running}>
+              {/* Paused until reviews are saved in the database (tickets 05 and 07). */}
+              <button type="button" className="btn primary" disabled title="Arrives in build step 4">
                 <Icon.play />
-                {running ? 'Running…' : 'Run AI review'}
+                Run AI review (step 4)
               </button>
               <button type="button" className="btn" disabled title="Arrives in build step 3">
                 Score manually (step 3)
               </button>
             </div>
-            {running && (
-              <div role="status" className="stack tight" style={{ border: '1px dashed #bcd3f0', background: '#f3f7fd', borderRadius: 8, padding: '12px 14px' }}>
-                <div className="row between" style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent-dark)' }}>
-                  <span>Reading {pages.count || 'the'} pages and drafting scores…</span>
-                  <span>{pct}%</span>
-                </div>
-                <div className="progress-bar" style={{ height: 6 }}>
-                  <div style={{ width: `${pct}%` }} />
-                </div>
-                <span className="hint">Simulated with sample data. The real Gemini review is retried once if its reply does not match the schema.</span>
-              </div>
-            )}
+            <span className="hint">Reviews are not connected to the database yet. Manual scoring comes first, then the AI review.</span>
           </section>
 
           <section className="card flush" aria-labelledby="revHead">
@@ -120,15 +97,16 @@ function PlanDetailPage() {
               <h2 id="revHead" style={{ fontSize: 16 }}>
                 Reviews of this plan
               </h2>
-              {diff !== null && (
+              {repeatRunDiff !== null && (
                 <span className="hint">
-                  Repeat-run check: <strong style={{ color: 'var(--text)' }}>{diff} of 28 AI scores differ</strong> between the last two runs
+                  Repeat-run check: <strong style={{ color: 'var(--text)' }}>{repeatRunDiff} of 28 AI scores differ</strong> between the last
+                  two runs
                 </span>
               )}
             </div>
             {reviews.length === 0 ? (
               <p className="hint" style={{ padding: 20 }}>
-                No reviews yet. Run the AI review to start.
+                No reviews yet.
               </p>
             ) : (
               <div className="table-wrap">
@@ -146,25 +124,34 @@ function PlanDetailPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {reviews.map(({ review, run, p, result }) => (
+                    {reviews.map((review, i) => (
                       <tr key={review.id}>
-                        <td style={{ fontWeight: 600 }}>#{run} · AI</td>
+                        <td style={{ fontWeight: 600 }}>
+                          #{reviews.length - i} · {review.kind === 'ai' ? 'AI' : 'Manual'}
+                        </td>
                         <td>{formatDate(review.createdAt)}</td>
                         <td style={{ color: 'var(--muted)' }}>
-                          {review.rubricVersion} · {review.promptVersion}
+                          {review.rubricVersion}
+                          {review.promptVersion ? ` · ${review.promptVersion}` : ''}
                         </td>
                         <td>
-                          {p.complete ? (
+                          {review.progress.complete ? (
                             <Pill tone="green">Complete</Pill>
                           ) : (
                             <Pill tone="blue">
-                              Verifying · {p.done} of {p.total}
+                              Verifying · {review.progress.done} of {review.progress.total}
                             </Pill>
                           )}
                         </td>
-                        <td>{result ? `${formatScore(result.overall)} · ${result.rating}` : <span style={{ color: 'var(--muted)' }}>Provisional</span>}</td>
                         <td>
-                          {p.complete ? (
+                          {review.result ? (
+                            `${formatScore(review.result.overall)} · ${review.result.rating}`
+                          ) : (
+                            <span style={{ color: 'var(--muted)' }}>Provisional</span>
+                          )}
+                        </td>
+                        <td>
+                          {review.progress.complete ? (
                             <Link to="/reviews/$reviewId/result" params={{ reviewId: review.id }} style={{ fontWeight: 600 }}>
                               View result
                             </Link>
@@ -214,7 +201,6 @@ function PlanDetailPage() {
           </section>
         </aside>
       </div>
-      <SampleDataNote />
     </main>
   )
 }
