@@ -55,10 +55,11 @@ flowchart LR
 | Framework | **TanStack Start** (React + file-based routes + server functions) | One project for pages and server code. Deployed to Vercel via its Vercel/Nitro preset. |
 | Language | **TypeScript** (strict) | Shared types between UI, server and DB. |
 | Database | **PostgreSQL on Neon** | Serverless Postgres; use a Neon branch for risky schema changes. |
-| DB access | **Drizzle ORM** + `drizzle-kit` migrations | Neon **WebSocket `Pool`** driver (`@neondatabase/serverless` via `drizzle-orm/neon-serverless`), opened per request. Not the HTTP driver: it cannot run the interactive transactions that `logChange()` needs. |
+| DB access | **Drizzle ORM** 0.45 + `drizzle-kit` 0.31 migrations | Neon **WebSocket `Pool`** driver (`@neondatabase/serverless` 1.x via `drizzle-orm/neon-serverless`), opened and closed per request by `withDb()` in `src/db/client.ts`, as Neon's docs recommend for serverless functions. Not the HTTP driver: it cannot run the interactive transactions that `logChange()` needs. Node.js 22+ has a built-in `WebSocket`, so no `ws` package. Confirmed against the Neon and Drizzle docs at ticket 01 (Dec 2026). |
 | Runtime AI | **Google Gemini** via `@google/genai` | Structured JSON output, low temperature. |
 | Validation | **Zod** | One schema validates Gemini output *and* form input. |
 | Tests | **Vitest** | Mainly for `scoring.ts` and the Gemini response parser. |
+| Node types | `@types/node` (dev only) | Type definitions so TypeScript knows `process.env` in server code and scripts. No runtime code. |
 | Seed tooling | Node script + a PDF text extractor (e.g. `pdfjs-dist`) | Runs **locally once**; never part of the deployed app. |
 | Hosting / CI | **GitHub → Vercel** | Every push to `main` deploys. Secrets live only in Vercel env vars. |
 
@@ -81,15 +82,17 @@ ai-dprt/
 ├── scripts/
 │   ├── pdf-to-text.ts            # PDF → text with [p.N] page markers
 │   ├── seed.ts                   # loads the seed plan into `plans`
-│   └── quality-check.ts          # step 8 checks (quotes, repeat-run stability, annexes)
-├── drizzle/                      # generated SQL migrations
+│   ├── quality-check.ts          # step 8 checks (quotes, repeat-run stability, annexes)
+│   └── db-transaction-check.ts   # `npm run db:check-tx`: a failed transaction leaves no rows
+├── drizzle/                      # generated SQL migrations (committed)
 └── src/
     ├── rubric.ts                 # RUBRIC_VERSION, dimensions, sub-criteria, weights, CG flags
     ├── scoring.ts                # pure functions: dimension avg, points, overall, rating, cap, CGs
     ├── scoring.test.ts
     ├── db/
     │   ├── schema.ts             # Drizzle table definitions (section 5)
-    │   └── client.ts             # Neon + Drizzle connection (server only)
+    │   ├── client.ts             # withDb(): Neon Pool + Drizzle per request (server only)
+    │   └── types-check.ts        # compile-time check that schema.ts lines up with data/types.ts
     ├── ai/
     │   ├── gemini.ts             # client, model from env, temperature, retry-once
     │   ├── build-prompt.ts       # review-v1.md + rubric.ts → system prompt
@@ -179,7 +182,7 @@ sequenceDiagram
 
 ## 5. Data model
 
-Based on brief section 6, with the small additions marked **(+)** needed to make the flow work. Each addition is a proposal; confirm before building step 2 (ticket 01). Columns marked **(+t)** were added when the build tickets were checked against the current screens (`src/data/types.ts`).
+Based on brief section 6, with the small additions marked **(+)** needed to make the flow work. The (+) and (+t) additions were **confirmed** and built in ticket 01 (`src/db/schema.ts`, migration `drizzle/0000_init.sql`). Columns marked **(+t)** were added when the build tickets were checked against the current screens (`src/data/types.ts`).
 
 ```mermaid
 erDiagram
@@ -209,8 +212,8 @@ erDiagram
 | plan_id | uuid FK → plans | One plan can have many reviews (needed for the repeat-run check) |
 | **(+t)** kind | enum `ai · manual` | `manual` = "Score manually", no AI draft |
 | rubric_version | text | e.g. `v2.8` |
-| prompt_version | text | e.g. `review-v1` |
-| model_name | text | Value of `GEMINI_MODEL` at run time |
+| prompt_version | text null | e.g. `review-v1`; null for a manual review |
+| model_name | text null | Value of `GEMINI_MODEL` at run time; null for a manual review |
 | overall_score | numeric(5,2) null | Calculated in code from final scores |
 | rating | text null | Strong / Established / Developing / Initial |
 | **(+)** documents_reviewed | jsonb | From the AI output |
@@ -218,7 +221,7 @@ erDiagram
 | **(+)** ai_policy_reference | text null | Flagged for the officer to confirm; the officer can correct it |
 | **(+t)** policy_reference_location | text null | Where the plan cites it, e.g. `p.2` |
 | **(+t)** policy_confirmed | boolean | true once the officer confirms or corrects it |
-| **(+)** raw_ai_response | jsonb | The validated JSON, kept for traceability |
+| **(+)** raw_ai_response | jsonb null | The validated JSON, kept for traceability; null for a manual review |
 | created_at | timestamptz | |
 
 ### `criterion_scores`
@@ -266,6 +269,10 @@ erDiagram
 | old_value | text null | |
 | new_value | text null | |
 | changed_at | timestamptz | |
+
+`entity` is a Postgres enum with the four values above.
+
+**Built in ticket 01, beyond the columns above:** every `id` defaults to `gen_random_uuid()`; text columns filled in later default to `''` and jsonb lists to `[]`; foreign keys are `ON DELETE RESTRICT` (nothing cascades); indexes on `reviews.plan_id`, `actions.review_id` and `audit_log (entity, entity_id)`; check constraints keep `ai_score` and `final_score` in 0–4 and reject `final_is_na = true` together with a `final_score`.
 
 v1 has no login, so the audit log records *what* changed and *when*, not *who*.
 Every write goes through one helper, `logChange()`, inside the same DB transaction as the update.
@@ -366,9 +373,11 @@ The root layout shows the **disclaimer banner** on every page.
 |---|---|---|---|
 | Local | Neon dev branch | Personal test key in `.env` | `npm run dev` |
 | Preview | Neon dev branch | Vercel env var (Preview) | Automatic on push to any other branch |
-| Production | Neon main branch | Vercel env var (Production) | Automatic on push to `main` |
+| Production | Neon `production` branch | Vercel env var (Production) | Automatic on push to `main` |
 
-Migrations: `drizzle-kit generate`, commit the SQL, then `drizzle-kit migrate` against the target branch. Try risky changes on a Neon branch first.
+Neon project **AI-DPRT** (`aws-ap-southeast-1`, Postgres 18) has two branches: `production` (the default branch, used by the Production deployment) and `dev` (local `.env` and every Preview deployment). The Neon branch `production` is not the git branch `main`.
+
+Migrations: `npm run db:generate` (`drizzle-kit generate`), commit the SQL in `drizzle/`, then `npm run db:migrate` (`drizzle-kit migrate`) against `dev` first, then `production`. `db:migrate` uses `DATABASE_URL_UNPOOLED` (the direct connection) because Neon's pooler runs in transaction mode; the app uses the pooled `DATABASE_URL`. Never `drizzle-kit push`. Try risky changes on a Neon branch first.
 
 ---
 
@@ -400,7 +409,7 @@ Migrations: `drizzle-kit generate`, commit the SQL, then `drizzle-kit migrate` a
 The build tickets are in [`tickets/`](tickets/README.md), mapped to section 11.
 
 1. A dimension where every item is N/A: how should its weight be handled? (needed by ticket 03)
-2. Should the **(+)** and **(+t)** columns in section 5 be added? (Recommended. Without them the review cannot store AI-detected missing documents, parser flags or quote checks, or tell draft and discarded actions apart from confirmed ones.)
+2. ~~Should the **(+)** and **(+t)** columns in section 5 be added?~~ **Decided: yes** (ticket 01).
 3. Turn on Vercel Deployment Protection for the pilot URL? Decide **before ticket 07 goes live**: with no login, anyone with the URL can run Gemini reviews and use up the quota.
 4. The brief puts plan notes in the plan's language and keeps the UI in English. Confirm that the CSV export follows the same rule. (needed by ticket 09)
-5. Neon driver: use the WebSocket `Pool` driver instead of the HTTP driver, so changes and their audit rows save in one transaction (section 2). Recommended; confirm against current Drizzle/Neon docs at ticket 01.
+5. ~~Neon driver: WebSocket `Pool` or HTTP?~~ **Decided: WebSocket `Pool`** via `drizzle-orm/neon-serverless`, confirmed against current Neon/Drizzle docs (ticket 01). Changes and their audit rows save in one transaction (section 2).

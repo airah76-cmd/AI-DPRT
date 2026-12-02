@@ -39,8 +39,8 @@
 
 | Decision | Status | Needed by |
 |---|---|---|
-| Add the **(+)** columns from ARCHITECTURE.md §5 | Recommended: yes | 01 |
-| Use the Neon **WebSocket Pool** driver (the HTTP driver cannot run transactions) | Recommended: yes | 01 |
+| Add the **(+)** columns from ARCHITECTURE.md §5 | **Decided: yes** | 01 |
+| Use the Neon **WebSocket Pool** driver (the HTTP driver cannot run transactions) | **Decided: yes** | 01 |
 | Weight of a dimension where every item is N/A | Open | 03 |
 | Turn on Vercel Deployment Protection for the pilot URL | Open | 07 (before it goes live) |
 | Language of the CSV export | Open | 09 |
@@ -53,4 +53,4 @@
 
 ## New libraries these tickets add
 
-`drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `zod`, `@google/genai`, `vitest`, `pdfjs-dist` (seed script only), `tsx` (to run scripts). All are in ARCHITECTURE.md §2 except `tsx`, which ticket 02 explains before adding it (BRIEF.md §9.3).
+`drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `zod`, `@google/genai`, `vitest`, `pdfjs-dist` (seed script only), `tsx` (to run scripts). All are in ARCHITECTURE.md §2 except `tsx`, which ticket 02 explains before adding it (BRIEF.md §9.3). Ticket 01 also adds `@types/node` (dev only: type definitions for `process.env`, no runtime code).
