@@ -42,3 +42,32 @@
 - **Scope creep:** `scripts/ai-check.ts` and the `ai:check` script cover the manual run in the ticket's "How to test". There are no database writes.
 
 Not verified: adding the Gemini variables to Vercel Preview and Production (scope item 1). That is outside the diff, so the plan owner should confirm it.
+
+## Round 2
+
+**CLEAN**, round 2.
+
+**Checks**
+- `npm run typecheck`: pass.
+- `npm test`: pass (8 files, 89 tests).
+- `npm run build`: pass.
+
+**Findings:** none blocking or should-fix. Round 1 had two minor findings.
+- #1 (STEP numbering): I accept the builder's reason. STEP 6 is already missing in the Gem v2.8 source, and a comment in the .md file would be sent to Gemini as part of the prompt.
+- #2 (API key redaction): fixed in `src/ai/gemini.ts`. `geminiCaller` now wraps the SDK call in try/catch and passes the error through `redactError`. This replaces every occurrence of the key with `[redacted]` and keeps the numeric `status`. Two new tests in `src/ai/gemini.test.ts` cover this. The `describe()` text now only needs to trust that `geminiCaller` has already redacted.
+
+Redaction only covers the message. It does not copy the original stack or `cause`. That is fine here, because `describe()` shows only the status and the message.
+
+**Done when**
+- Code review CLEAN, recorded in `tickets/reviews/06-review.md`: met once the builder saves this round 2 report under `## Round 2`.
+- Nothing under `src/ai/` or `src/prompts/` reachable from browser code: met. Nothing changed in round 2 that affects this.
+- Parser tests cover valid reply, missing id, extra id, long quote, score ≥ 1 with no quote, and invalid JSON: met.
+- Quote-check tests cover found, page mismatch and not found: met.
+- Manual run on the seed plan returns a valid draft: cannot tell. I did not call Gemini, as my rules forbid it. The builder or plan owner must run `npm run ai:check` and show the output.
+
+**What I checked**
+- The round 2 diff (`fcb00cd..HEAD` in `src/` and `scripts/`) read in full.
+- The three checks above, run fresh.
+- No new libraries, no database code, and no secrets added in this round.
+
+Not verified: that the Gemini variables are set in Vercel Preview and Production (scope item 1). That is outside the diff, so the plan owner should confirm it.
