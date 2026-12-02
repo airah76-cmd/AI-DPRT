@@ -8,7 +8,9 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:check-tx": "node --env-file=.env scripts/db-transaction-check.ts"
+    "db:check-tx": "node --env-file=.env scripts/db-transaction-check.ts",
+    "seed:text": "tsx scripts/pdf-to-text.ts",
+    "seed": "tsx --env-file=.env scripts/seed.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
@@ -25,6 +27,8 @@
     "@vitejs/plugin-react": "^6.3.0",
     "drizzle-kit": "^0.31.11",
     "nitro": "^3.0.261103-rc",
+    "pdfjs-dist": "^6.5.438",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   }
