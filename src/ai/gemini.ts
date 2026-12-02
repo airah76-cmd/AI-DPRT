@@ -45,16 +45,21 @@ export function geminiConfig(env: Record<string, string | undefined> = process.e
 export function geminiCaller(apiKey: string): CallModel {
   const ai = new GoogleGenAI({ apiKey })
   return async ({ model, systemPrompt, userContent }) => {
-    const response = await ai.models.generateContent({
-      model,
-      contents: userContent,
-      config: {
-        systemInstruction: systemPrompt,
-        temperature: 0,
-        responseMimeType: 'application/json',
-        responseJsonSchema: geminiResponseSchema(),
-      },
-    })
+    let response
+    try {
+      response = await ai.models.generateContent({
+        model,
+        contents: userContent,
+        config: {
+          systemInstruction: systemPrompt,
+          temperature: 0,
+          responseMimeType: 'application/json',
+          responseJsonSchema: geminiResponseSchema(),
+        },
+      })
+    } catch (e) {
+      throw redactError(e, apiKey)
+    }
     const text = response.text
     if (!text) {
       const reason = response.candidates?.[0]?.finishReason ?? response.promptFeedback?.blockReason ?? 'no reason given'
@@ -62,6 +67,18 @@ export function geminiCaller(apiKey: string): CallModel {
     }
     return text
   }
+}
+
+/**
+ * Removes the API key from an SDK error's message, in case it ever appears
+ * there, before the message can reach the officer or a log. Keeps the HTTP status.
+ */
+export function redactError(e: unknown, secret: string): unknown {
+  if (!(e instanceof Error) || !secret || !e.message.includes(secret)) return e
+  const clean = new Error(e.message.replaceAll(secret, '[redacted]'))
+  const status = (e as { status?: unknown }).status
+  if (typeof status === 'number') Object.assign(clean, { status })
+  return clean
 }
 
 function retryContent(userContent: string, error: string): string {
@@ -112,7 +129,7 @@ export async function generateReview(opts: {
   )
 }
 
-/** Short, readable error text. Never includes the API key (the SDK does not put it in messages). */
+/** Short, readable error text. geminiCaller has already removed the API key (redactError). */
 function describe(e: unknown): string {
   if (e instanceof Error) {
     const status = (e as { status?: unknown }).status

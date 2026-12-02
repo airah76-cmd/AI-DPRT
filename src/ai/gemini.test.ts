@@ -3,7 +3,7 @@ import { ALL_ITEMS } from '../rubric'
 import { geminiResponseSchema, PROMPT_VERSION } from '../prompts/review-schema'
 import { buildSystemPrompt } from './build-prompt'
 import sample from './fixtures/valid-reply.json'
-import { generateReview, geminiConfig, GeminiReviewError, type CallModel, type ModelRequest } from './gemini'
+import { generateReview, geminiConfig, GeminiReviewError, redactError, type CallModel, type ModelRequest } from './gemini'
 import { REVIEW_V1_SYSTEM_PROMPT } from './review-prompt'
 
 const VALID = JSON.stringify(sample)
@@ -59,6 +59,19 @@ describe('generateReview', () => {
     expect(err.message).toContain('HTTP 429: quota exceeded')
     expect(err.message).not.toContain('stack')
     expect(m.requests).toHaveLength(1)
+  })
+})
+
+describe('redactError', () => {
+  it('removes the API key from an error message and keeps the status', () => {
+    const e = Object.assign(new Error('bad request for key=SECRET123 (SECRET123)'), { status: 400 })
+    const clean = redactError(e, 'SECRET123') as Error & { status: number }
+    expect(clean.message).toBe('bad request for key=[redacted] ([redacted])')
+    expect(clean.status).toBe(400)
+  })
+  it('leaves other errors as they are', () => {
+    const e = new Error('quota exceeded')
+    expect(redactError(e, 'SECRET123')).toBe(e)
   })
 })
 
