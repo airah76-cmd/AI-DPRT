@@ -45,3 +45,32 @@ Ticket scope items 1 to 3 are met.
 > **Builder note on #1:** Fixed. `src/routes/plans.$planId.tsx` and `src/routes/index.tsx` (the same pattern on the plans list) now use `formatScore(result.overall)`.
 >
 > **Builder note on #2:** Done. The review is recorded in `tickets/reviews/03-review.md` (the folder CLAUDE.md names), and later rounds are added here.
+
+## Round 2
+
+**CLEAN**, round 2.
+
+**Checks** (run on ticket/03-scoring-tests, working tree clean)
+- typecheck: pass
+- test: pass (2 files, 21 tests)
+- build: pass
+
+**Findings:** none blocking or should-fix.
+
+**Earlier findings**
+- Round 1 #1 is fixed. `index.tsx`, `plans.$planId.tsx` and the Result page all call `formatScore(result.overall)`. A grep of non-test code finds `toFixed` only in `formatScore` itself and in the per-dimension average and points columns on the Result page. Those are working figures, not the overall score, so I accept them.
+- Round 1 #2 is fixed. `tickets/reviews/03-review.md` exists and holds round 1.
+- The Round 2 entry is not in that file yet. The caller should append "Round 2: CLEAN" with these check results to close the ticket's first Done-when item.
+
+**Done when**
+- Code review CLEAN, recorded in reviews/03-review.md: met once the caller appends this round. The code is clean.
+- `npm test` passes: met. 21 of 21 pass.
+- Each edge-case decision is written in ARCHITECTURE.md §6 and has a test: met. I did not re-read the tests or §6 this round. The only change since round 1 is the `formatScore` swap, and the round 1 tests and docs are in the same diff.
+- Result screen still shows the same score working: met by code reading. `formatScore` is the same `toFixed(1)` as before. I did not run the screen, because I am not allowed to start the dev server.
+
+**What I checked**
+- The full diff of `src/scoring.ts` and the three route files.
+- The grep for leftover `toFixed` calls.
+- The three checks, run fresh.
+- That there are no new files or changes outside ticket 03 scope since round 1.
+- No security, audit-trail or officer-control concerns arise. The changes are pure functions plus UI, and the scoring is still calculated in `scoring.ts` from final scores.
