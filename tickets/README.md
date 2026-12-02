@@ -41,7 +41,7 @@
 |---|---|---|
 | Add the **(+)** columns from ARCHITECTURE.md §5 | **Decided: yes** | 01 |
 | Use the Neon **WebSocket Pool** driver (the HTTP driver cannot run transactions) | **Decided: yes** | 01 |
-| Weight of a dimension where every item is N/A | Open | 03 |
+| Weight of a dimension where every item is N/A | Decided: "not scored", weight not spread | 03 |
 | Turn on Vercel Deployment Protection for the pilot URL | Open | 07 (before it goes live) |
 | Language of the CSV export | Open | 09 |
 

@@ -305,7 +305,10 @@ export const DIMENSIONS: Dimension[] = [ /* 6 dimensions, 28 items, CG1–CG8 */
 | `finalRating(score, gaps)` | If there is any critical gap, the rating is capped at **Developing** |
 | `scoreWorking(...)` | Returns every step so the UI can **show the working** |
 
-**Edge cases to decide and test:** a dimension where every item is N/A (proposal: leave it out and spread its weight over the others, or show "not scorable"; needs a decision); rounding (proposal: keep full precision, show 1 decimal place); a critical item marked N/A (proposal: not a gap, but highlighted).
+**Edge cases (decided in ticket 03, each with a test in `src/scoring.test.ts`):**
+- **A dimension where every item is N/A:** shown as **"not scored"** and earns 0 points. Its weight is **not** spread over the other dimensions, so the overall score is still out of 100 and that dimension's weight cannot be earned.
+- **Rounding:** scores are kept at full precision; only the display rounds, to 1 decimal place (`formatScore`). Rating bands use the full-precision score, so 79.96 shows as 80.0 but is rated Established.
+- **A critical item marked N/A:** not a critical gap and does not trigger the cap rule, but it is listed in `criticalNotApplicable` and highlighted on the Result screen so the officer checks the reason.
 
 ---
 
@@ -408,7 +411,7 @@ Migrations: `npm run db:generate` (`drizzle-kit generate`), commit the SQL in `d
 
 The build tickets are in [`tickets/`](tickets/README.md), mapped to section 11.
 
-1. A dimension where every item is N/A: how should its weight be handled? (needed by ticket 03)
+1. ~~A dimension where every item is N/A: how should its weight be handled?~~ **Decided: "not scored", 0 points, weight not spread** (ticket 03, section 6).
 2. ~~Should the **(+)** and **(+t)** columns in section 5 be added?~~ **Decided: yes** (ticket 01).
 3. Turn on Vercel Deployment Protection for the pilot URL? Decide **before ticket 07 goes live**: with no login, anyone with the URL can run Gemini reviews and use up the quota.
 4. The brief puts plan notes in the plan's language and keeps the UI in English. Confirm that the CSV export follows the same rule. (needed by ticket 09)
