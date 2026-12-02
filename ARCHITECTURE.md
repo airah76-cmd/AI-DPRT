@@ -1,0 +1,392 @@
+# AI-DPRT — Architecture
+
+**AI-Assisted Review of Local Authority Disaster Preparedness Plans (MVP v1)**
+Companion to [`BRIEF.md`](BRIEF.md). The brief says *what* to build; this file says *how the pieces fit*.
+If the two disagree, the brief wins — update this file.
+
+> Guiding rule: **the AI drafts, the officer decides.**
+> Every page shows: *"Draft for officer verification. Not an official assessment."*
+
+---
+
+## 1. System at a glance
+
+```mermaid
+flowchart LR
+    Officer([PBT officer<br/>browser])
+
+    subgraph Vercel["Vercel (one TanStack Start app)"]
+        UI["Pages / UI<br/>(React, runs in browser)"]
+        SF["Server functions<br/>(run on Vercel only)"]
+        Scoring["scoring.ts<br/>pure calculation"]
+        Rubric["rubric.ts<br/>v2.8 · 28 items · 8 CGs"]
+        Prompt["prompts/review-v1.md<br/>+ review-schema.ts"]
+    end
+
+    Neon[("Neon PostgreSQL<br/>plans · reviews · criterion_scores<br/>actions · audit_log")]
+    Gemini["Google Gemini API<br/>(model from GEMINI_MODEL)"]
+    GitHub["GitHub repo<br/>(main branch)"]
+
+    Officer <--> UI
+    UI <-->|typed RPC| SF
+    SF --> Scoring
+    SF --> Rubric
+    SF --> Prompt
+    SF <-->|Drizzle ORM| Neon
+    SF -->|plan text + rubric + prompt<br/>public/dummy text only| Gemini
+    GitHub -->|push to main = auto deploy| Vercel
+```
+
+**Key boundaries**
+
+| Boundary | Rule |
+|---|---|
+| Browser ↔ server | The browser never sees `GEMINI_API_KEY` or `DATABASE_URL`. All DB and AI calls are server functions. |
+| App ↔ Gemini | Only **public or dummy** plan text leaves the app (Gemini is outside MyGovUC). |
+| AI ↔ maths | Gemini returns per-item scores and evidence only. **Totals, ratings, critical gaps and the cap rule are computed in code** (`scoring.ts`). |
+| AI ↔ final result | AI scores are stored as `ai_*` fields. Only officer-confirmed `final_*` values feed the result. Nothing is auto-accepted. |
+
+---
+
+## 2. Tech stack
+
+| Layer | Choice | Notes |
+|---|---|---|
+| Framework | **TanStack Start** (React + file-based routes + server functions) | One project for pages and server code. Deployed to Vercel via its Vercel/Nitro preset. |
+| Language | **TypeScript** (strict) | Shared types between UI, server and DB. |
+| Database | **PostgreSQL on Neon** | Serverless Postgres; use a Neon branch for risky schema changes. |
+| DB access | **Drizzle ORM** + `drizzle-kit` migrations | Neon HTTP driver (`@neondatabase/serverless`) suits Vercel functions. |
+| Runtime AI | **Google Gemini** via `@google/genai` | Structured JSON output, low temperature. |
+| Validation | **Zod** | One schema validates Gemini output *and* form input. |
+| Tests | **Vitest** | Mainly for `scoring.ts` and the Gemini response parser. |
+| Seed tooling | Node script + a PDF text extractor (e.g. `pdfjs-dist`) | Runs **locally once**; never part of the deployed app. |
+| Hosting / CI | **GitHub → Vercel** | Every push to `main` deploys. Secrets live only in Vercel env vars. |
+
+Per brief rule 9.3, any library beyond this list is explained before it is added.
+
+---
+
+## 3. Folder structure
+
+```
+ai-dprt/
+├── BRIEF.md
+├── ARCHITECTURE.md
+├── README.md                     # run locally + why each tool (step 8)
+├── .env.example                  # DATABASE_URL, GEMINI_API_KEY, GEMINI_MODEL (placeholders only)
+├── drizzle.config.ts
+├── seed/
+│   ├── pelan-pengurusan-bencana.pdf   # public Seberang Perai plan, 2018
+│   └── seberang-perai.txt             # generated text with [p.N] markers
+├── scripts/
+│   ├── pdf-to-text.ts            # PDF → text with [p.N] page markers
+│   ├── seed.ts                   # loads the seed plan into `plans`
+│   └── quality-check.ts          # step 8 checks (quotes, repeat-run stability, annexes)
+├── drizzle/                      # generated SQL migrations
+└── src/
+    ├── rubric.ts                 # RUBRIC_VERSION, dimensions, sub-criteria, weights, CG flags
+    ├── scoring.ts                # pure functions: dimension avg, points, overall, rating, cap, CGs
+    ├── scoring.test.ts
+    ├── db/
+    │   ├── schema.ts             # Drizzle table definitions (section 5)
+    │   └── client.ts             # Neon + Drizzle connection (server only)
+    ├── ai/
+    │   ├── gemini.ts             # client, model from env, temperature, retry-once
+    │   ├── build-prompt.ts       # review-v1.md + rubric.ts → system prompt
+    │   └── parse-review.ts       # Zod validation of Gemini JSON
+    ├── prompts/
+    │   ├── review-v1.md          # Gem v2.8 instructions, adapted (section 7)
+    │   └── review-schema.ts      # Zod schema + JSON schema sent to Gemini
+    ├── server/                   # server functions (createServerFn)
+    │   ├── plans.ts
+    │   ├── reviews.ts
+    │   ├── scores.ts
+    │   ├── actions.ts
+    │   ├── export.ts
+    │   └── audit.ts              # logChange() helper used by every update
+    ├── routes/                   # pages (file-based routing)
+    │   ├── __root.tsx            # layout + permanent disclaimer banner
+    │   ├── index.tsx             # plan list
+    │   ├── plans.new.tsx         # create plan + missing documents + paste text
+    │   ├── plans.$planId.tsx     # plan detail, list of reviews, "Run AI review"
+    │   ├── reviews.$reviewId.verify.tsx   # officer verify/edit, one card per sub-criterion
+    │   ├── reviews.$reviewId.result.tsx   # score working, rating, CGs, missing docs, policy ref
+    │   └── reviews.$reviewId.actions.tsx  # action register + CSV export
+    └── components/
+        ├── Disclaimer.tsx
+        ├── CriterionCard.tsx
+        ├── ScoreWorking.tsx
+        └── ActionRow.tsx
+```
+
+---
+
+## 4. The happy path, end to end
+
+```mermaid
+sequenceDiagram
+    actor O as Officer
+    participant UI as Browser UI
+    participant S as Server functions
+    participant DB as Neon (Drizzle)
+    participant G as Gemini
+
+    O->>UI: 1. Create plan (PBT, title, year, missing docs)
+    O->>UI: 2. Paste plan text with [p.N] markers
+    UI->>S: createPlan()
+    S->>DB: INSERT plans
+
+    O->>UI: 3. Run AI review
+    UI->>S: runAiReview(planId)
+    S->>S: buildPrompt(review-v1.md + rubric.ts)
+    S->>G: system prompt + plan text, JSON schema, low temperature
+    G-->>S: JSON draft
+    S->>S: Zod validate (retry once if invalid)
+    S->>DB: INSERT reviews (rubric_version, prompt_version, model_name)<br/>INSERT 28 criterion_scores (status = pending)<br/>INSERT draft actions (status = draft)
+
+    loop 4. For each of 28 sub-criteria
+        O->>UI: Accept, or edit score/note
+        UI->>S: acceptScore() / editScore()
+        S->>DB: UPDATE criterion_scores + INSERT audit_log
+    end
+
+    O->>UI: 5. View result
+    UI->>S: getResult(reviewId)
+    S->>S: scoring.ts on final scores
+    S->>DB: UPDATE reviews (overall_score, rating)
+
+    loop 6. For each draft action (max 10)
+        O->>UI: Confirm owner, deadline, resources, indicator, status
+        UI->>S: updateAction()
+        S->>DB: UPDATE actions + INSERT audit_log
+    end
+
+    O->>UI: 7. Export
+    UI->>S: exportCsv(reviewId)
+    S-->>O: review.csv, actions.csv
+```
+
+**Gates that keep the officer in control**
+
+- The result page can show a *provisional* score, but the review is only **complete** when all 28 items have `status ≠ pending`.
+- Action drafting uses **final** scores (0–2), not AI scores. Actions the AI proposed for items the officer later raised to 3+ are flagged for the officer to keep or discard.
+- There is no "accept all" button.
+
+---
+
+## 5. Data model
+
+Based on brief section 6, with the small additions marked **(+)** needed to make the flow work. Each addition is a proposal; confirm before building step 2.
+
+```mermaid
+erDiagram
+    plans ||--o{ reviews : "has"
+    reviews ||--|{ criterion_scores : "28 rows"
+    reviews ||--o{ actions : "up to 10"
+    audit_log }o--|| criterion_scores : "logs changes to"
+    audit_log }o--|| actions : "logs changes to"
+```
+
+### `plans`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| pbt_name | text | |
+| title | text | |
+| year | int | |
+| plan_text | text | Pasted text with `[p.N]` markers |
+| missing_documents | jsonb `string[]` | Entered by the officer when the plan is created. AI-detected items are kept on the review. |
+| policy_reference | text null | Copied from the review the officer confirms |
+| created_at | timestamptz | |
+
+### `reviews`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| plan_id | uuid FK → plans | One plan can have many reviews (needed for the repeat-run check) |
+| rubric_version | text | e.g. `v2.8` |
+| prompt_version | text | e.g. `review-v1` |
+| model_name | text | Value of `GEMINI_MODEL` at run time |
+| overall_score | numeric(5,2) null | Calculated in code from final scores |
+| rating | text null | Strong / Established / Developing / Initial |
+| **(+)** documents_reviewed | jsonb | From the AI output |
+| **(+)** ai_missing_documents | jsonb `string[]` | Annexes/SOPs the AI found referenced but missing |
+| **(+)** ai_policy_reference | text null | Flagged for the officer to confirm |
+| **(+)** raw_ai_response | jsonb | The validated JSON, kept for traceability |
+| created_at | timestamptz | |
+
+### `criterion_scores`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| review_id | uuid FK → reviews | Unique on (review_id, criterion_id) |
+| criterion_id | text | e.g. `3.2`, must exist in `rubric.ts` |
+| ai_score | smallint null | 0–4; **null = N/A** |
+| ai_quote | text | ≤ 25 words, original language |
+| ai_location | text | Section + page |
+| ai_note | text | |
+| linked_agency | text null | e.g. `JKM` |
+| final_score | smallint null | Set when accepted or edited |
+| **(+)** final_is_na | boolean | Tells "officer chose N/A" apart from "not yet decided" |
+| final_note | text | |
+| status | enum `pending · accepted · edited` | |
+
+### `actions`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| review_id | uuid FK → reviews | |
+| criteria_addressed | jsonb `string[]` | e.g. `["3.2","4.2"]` |
+| description | text | |
+| owner | text | AI default: "to be confirmed by PBT" |
+| deadline | date null | |
+| resources | text | |
+| indicator | text | |
+| status | enum `Not started · In progress · Done` | |
+| **(+)** confirmed | boolean | false = AI draft, true = the officer has confirmed it |
+| **(+)** sort_order | int | Critical gaps first |
+
+### `audit_log`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| entity | text | `criterion_score` · `action` · `plan` |
+| entity_id | uuid | |
+| field | text | |
+| old_value | text null | |
+| new_value | text null | |
+| changed_at | timestamptz | |
+
+v1 has no login, so the audit log records *what* changed and *when*, not *who*.
+Every write goes through one helper, `logChange()`, inside the same DB transaction as the update.
+
+---
+
+## 6. Rubric and scoring engine
+
+### `src/rubric.ts` — single source of truth
+```ts
+export const RUBRIC_VERSION = "v2.8";
+
+type SubCriterion = { id: string; title: string; fourLooksLike: string; criticalGap?: `CG${number}` };
+type Dimension   = { id: number; title: string; weight: number; items: SubCriterion[] };
+
+export const DIMENSIONS: Dimension[] = [ /* 6 dimensions, 28 items, CG1–CG8 */ ];
+```
+- Weights: 20 · 20 · 20 · 15 · 15 · 10 (sum = 100, checked by a test).
+- Critical items: 1.2 CG1 · 2.2 CG2 · 2.4 CG3 · 3.2 CG4 · 3.3 CG5 · 4.1 CG6 · 4.2 CG7 · 3.6 CG8.
+- The same data is used to **build the prompt**, **validate AI output** (ids must match exactly) and **draw the UI**.
+
+### `src/scoring.ts` — pure functions, no AI, no DB
+| Function | Rule (brief section 7) |
+|---|---|
+| `dimensionAverage(scores)` | Mean of the 0–4 scores; N/A left out |
+| `dimensionPoints(avg, weight)` | `(avg ÷ 4) × weight` |
+| `overallScore(dims)` | Sum of the six dimension points, out of 100 |
+| `baseRating(score)` | 80–100 Strong · 60–79 Established · 40–59 Developing · 0–39 Initial |
+| `criticalGaps(scores)` | Critical items with a final score of 0 or 1 |
+| `finalRating(score, gaps)` | If there is any critical gap, the rating is capped at **Developing** |
+| `scoreWorking(...)` | Returns every step so the UI can **show the working** |
+
+**Edge cases to decide and test:** a dimension where every item is N/A (proposal: leave it out and spread its weight over the others, or show "not scorable"; needs a decision); rounding (proposal: keep full precision, show 1 decimal place); a critical item marked N/A (proposal: not a gap, but highlighted).
+
+---
+
+## 7. Gemini integration
+
+```
+review-v1.md  ──┐
+rubric.ts ──────┼─► build-prompt.ts ─► system prompt
+                │
+plan_text ──────┴─────────────────────► user content
+review-schema.ts ─► responseSchema (JSON) ─► Gemini ─► parse-review.ts (Zod)
+                                                          │ invalid → retry once → error shown to the officer
+                                                          ▼ valid
+                                                    save as AI draft
+```
+
+- **Server only.** `src/ai/*` is imported only by server functions.
+- **Model:** `process.env.GEMINI_MODEL`, never hard-coded. Stored on each review.
+- **Settings:** temperature 0 (or close to it), `responseMimeType: "application/json"` plus a response schema.
+- **Prompt:** `review-v1.md` = Gem v2.8 instructions with STEP 4/5 filled from `rubric.ts` and OUTPUT FORMAT replaced by the schema. Change the prompt → new file (`review-v2.md`) and new `PROMPT_VERSION`.
+- **Output schema (in summary):**
+  ```ts
+  {
+    documents_reviewed: { title, edition?, pages? }[],
+    missing_documents: string[],
+    policy_reference: string | null,
+    criteria: { id, score: 0|1|2|3|4|null, quote, location, linked_agency: string|null, note }[],  // exactly 28
+    draft_actions: { description, criteria_addressed: string[], owner, indicator, target_date }[]  // ≤ 10
+  }
+  ```
+  No totals, ratings or gap flags: the code calculates those.
+- **Checks after parsing:** all 28 ids present with no extras; quotes no longer than 25 words; score ≥ 1 requires a quote and location. Failing items are kept but **marked for officer attention**, not quietly fixed.
+- **Quote check (cheap, worth doing):** search for each `ai_quote` in `plan_text`, and check that the cited `[p.N]` is the page it appears on. Show "quote not found" or "page mismatch" badges on the verify screen. This also feeds the step 8 quality check.
+- **Timeouts:** a 17-page plan should fit in one call. Set the Vercel function `maxDuration` high enough (for example 60 s) and show a progress state in the UI.
+
+---
+
+## 8. Pages
+
+| Route | Purpose | Main server functions |
+|---|---|---|
+| `/` | List of plans and their latest review status | `listPlans` |
+| `/plans/new` | Create a plan, list missing annexes/SOPs, paste text | `createPlan` |
+| `/plans/$planId` | Plan details, past reviews, **Run AI review**, **Score manually** (step 3) | `getPlan`, `runAiReview`, `createManualReview` |
+| `/reviews/$reviewId/verify` | 28 cards grouped by dimension: AI score, quote, location, note, badges; Accept / Edit | `getReview`, `acceptScore`, `editScore` |
+| `/reviews/$reviewId/result` | Score working, rating, cap rule, critical gaps, missing documents, policy reference | `getResult` |
+| `/reviews/$reviewId/actions` | Action register: confirm or edit each action, CSV export | `listActions`, `updateAction`, `exportCsv` |
+
+The root layout shows the **disclaimer banner** on every page.
+
+---
+
+## 9. Security and data handling
+
+- Secrets live only in Vercel environment variables (and a local `.env` that git ignores). The repo contains only `.env.example`.
+- Only public or dummy plans are used, because Gemini is outside MyGovUC. The plan creation form shows this reminder.
+- There is no login in v1. Anyone with the URL can use the app. **Open risk:** consider Vercel Deployment Protection (password or Vercel login) on the deployed URL, even for a pilot.
+- No PDF upload in the app (out of scope), which also removes a whole class of upload risks.
+
+---
+
+## 10. Environments and deployment
+
+| Env | Database | AI key | Deploy |
+|---|---|---|---|
+| Local | Neon dev branch | Personal test key in `.env` | `npm run dev` |
+| Production | Neon main branch | Vercel env var | Automatic on push to `main` |
+
+Migrations: `drizzle-kit generate`, commit the SQL, then `drizzle-kit migrate` against the target branch. Try risky changes on a Neon branch first.
+
+---
+
+## 11. Build steps mapped to the architecture
+
+| Step (brief section 10) | Adds |
+|---|---|
+| 1. Setup + hello deploy | TanStack Start skeleton, `__root.tsx` with disclaimer, GitHub, Vercel |
+| 2. DB + seed | `db/schema.ts`, migrations, `scripts/pdf-to-text.ts`, `scripts/seed.ts` |
+| 3. Rubric + scoring + manual screen | `rubric.ts`, `scoring.ts` + tests, verify screen in manual mode |
+| 4. Gemini review | `ai/*`, `prompts/*`, `runAiReview` |
+| 5. Verify/edit + audit | Accept/edit on the verify screen, `audit.ts` |
+| 6. Result summary | Result page, `ScoreWorking` |
+| 7. Actions + CSV | Actions page, `export.ts` |
+| 8. Quality + README | `scripts/quality-check.ts`, README, final deploy |
+
+## 12. Quality checks (definition of done)
+
+`scripts/quality-check.ts` runs on the seed plan and prints:
+1. **Quote accuracy:** samples 10 items with score ≥ 1 and checks each quote and page against `plan_text` (target ≥ 9/10; the officer confirms by hand).
+2. **Stability:** runs the review twice and reports the number of items whose score changed.
+3. **Missing annexes:** confirms that Lampiran A–V appear in `ai_missing_documents`.
+4. **Sense check:** the overall score and rating, compared with the earlier manual 28/100 Initial (on the v2.6 rubric, so expect it to be somewhat higher).
+
+---
+
+## 13. Open questions
+
+1. A dimension where every item is N/A: how should its weight be handled?
+2. Should the **(+)** columns in section 5 be added? (Recommended. Without them the review cannot store AI-detected missing documents, or tell draft actions apart from confirmed ones.)
+3. Turn on Vercel Deployment Protection for the pilot URL?
+4. The brief puts plan notes in the plan's language and keeps the UI in English. Confirm that the CSV export follows the same rule.
