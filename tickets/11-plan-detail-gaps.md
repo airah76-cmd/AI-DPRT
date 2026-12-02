@@ -3,7 +3,7 @@
 **Build step:** 3 · **Depends on:** 04, 05 · **Blocks:** 12
 
 ## Goal
-Build the three things on the Plan detail mockup (`PlanDetail.dc.html`) that the current screen does not have.
+Build the two things on the Plan detail mockup (`PlanDetail.dc.html`) that the current screen does not have. (**Score manually** moved to ticket 05.)
 
 ## Scope
 1. **Edit plan details**
@@ -12,13 +12,14 @@ Build the three things on the Plan detail mockup (`PlanDetail.dc.html`) that the
    - Warn if the plan already has reviews: changing the text does not change existing reviews
 2. **View full text**
    - Link under the plan-text preview opens the whole text (full-height panel or its own page), with page markers visible
-3. **Score manually** (build step 3: "works without AI")
-   - Enable the button; `createManualReview(planId)` creates a review with `kind = manual`, 28 `pending` scores with no AI score/quote, and no draft actions
-   - The Verify screen in manual mode: no AI score, quote or badge; officer enters score + note for each item
-   - Reviews table shows "#N · Manual"
 
 ## Done when
 - [ ] Plan edits survive a reload and are in `audit_log`
 - [ ] Full text readable for the 17-page seed plan
-- [ ] A manual review can be completed and reaches the Result screen without any Gemini call
 - [ ] Screen still matches its mockup
+
+## How to test
+1. Open a plan and click **Edit plan details**. Change the year and save. Reload; the new year should show.
+2. In the Neon console, `audit_log` should have a row for the year change.
+3. On a plan with reviews, open the edit form. A warning should say existing reviews will not change.
+4. Click **View full text**. All 17 pages should be readable, from `[p.1]` to `[p.17]`.

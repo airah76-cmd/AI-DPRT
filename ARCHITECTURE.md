@@ -55,7 +55,7 @@ flowchart LR
 | Framework | **TanStack Start** (React + file-based routes + server functions) | One project for pages and server code. Deployed to Vercel via its Vercel/Nitro preset. |
 | Language | **TypeScript** (strict) | Shared types between UI, server and DB. |
 | Database | **PostgreSQL on Neon** | Serverless Postgres; use a Neon branch for risky schema changes. |
-| DB access | **Drizzle ORM** + `drizzle-kit` migrations | Neon HTTP driver (`@neondatabase/serverless`) suits Vercel functions. |
+| DB access | **Drizzle ORM** + `drizzle-kit` migrations | Neon **WebSocket `Pool`** driver (`@neondatabase/serverless` via `drizzle-orm/neon-serverless`), opened per request. Not the HTTP driver: it cannot run the interactive transactions that `logChange()` needs. |
 | Runtime AI | **Google Gemini** via `@google/genai` | Structured JSON output, low temperature. |
 | Validation | **Zod** | One schema validates Gemini output *and* form input. |
 | Tests | **Vitest** | Mainly for `scoring.ts` and the Gemini response parser. |
@@ -93,7 +93,8 @@ ai-dprt/
     ├── ai/
     │   ├── gemini.ts             # client, model from env, temperature, retry-once
     │   ├── build-prompt.ts       # review-v1.md + rubric.ts → system prompt
-    │   └── parse-review.ts       # Zod validation of Gemini JSON
+    │   ├── parse-review.ts       # Zod validation of Gemini JSON + per-item flags
+    │   └── quote-check.ts        # finds each quote in plan_text, checks the cited page
     ├── prompts/
     │   ├── review-v1.md          # Gem v2.8 instructions, adapted (section 7)
     │   └── review-schema.ts      # Zod schema + JSON schema sent to Gemini
@@ -169,14 +170,16 @@ sequenceDiagram
 **Gates that keep the officer in control**
 
 - The result page can show a *provisional* score, but the review is only **complete** when all 28 items have `status ≠ pending`.
-- Action drafting uses **final** scores (0–2), not AI scores. Actions the AI proposed for items the officer later raised to 3+ are flagged for the officer to keep or discard.
+- Action drafting uses **final** scores (0–2), not AI scores. Actions the AI proposed for items the officer later raised to 3+ are flagged for the officer to keep or discard. Items the officer lowered to 0–2 that no action covers are listed as **uncovered**, and the officer can add an action for them (still at most 10).
+- Discarding an action marks it `discarded`; rows are never deleted.
 - There is no "accept all" button.
+- A **manual review** (`kind = manual`, "Score manually") follows the same verify → result → actions path with no AI draft and no draft actions.
 
 ---
 
 ## 5. Data model
 
-Based on brief section 6, with the small additions marked **(+)** needed to make the flow work. Each addition is a proposal; confirm before building step 2.
+Based on brief section 6, with the small additions marked **(+)** needed to make the flow work. Each addition is a proposal; confirm before building step 2 (ticket 01). Columns marked **(+t)** were added when the build tickets were checked against the current screens (`src/data/types.ts`).
 
 ```mermaid
 erDiagram
@@ -204,6 +207,7 @@ erDiagram
 |---|---|---|
 | id | uuid PK | |
 | plan_id | uuid FK → plans | One plan can have many reviews (needed for the repeat-run check) |
+| **(+t)** kind | enum `ai · manual` | `manual` = "Score manually", no AI draft |
 | rubric_version | text | e.g. `v2.8` |
 | prompt_version | text | e.g. `review-v1` |
 | model_name | text | Value of `GEMINI_MODEL` at run time |
@@ -211,7 +215,9 @@ erDiagram
 | rating | text null | Strong / Established / Developing / Initial |
 | **(+)** documents_reviewed | jsonb | From the AI output |
 | **(+)** ai_missing_documents | jsonb `string[]` | Annexes/SOPs the AI found referenced but missing |
-| **(+)** ai_policy_reference | text null | Flagged for the officer to confirm |
+| **(+)** ai_policy_reference | text null | Flagged for the officer to confirm; the officer can correct it |
+| **(+t)** policy_reference_location | text null | Where the plan cites it, e.g. `p.2` |
+| **(+t)** policy_confirmed | boolean | true once the officer confirms or corrects it |
 | **(+)** raw_ai_response | jsonb | The validated JSON, kept for traceability |
 | created_at | timestamptz | |
 
@@ -226,6 +232,9 @@ erDiagram
 | ai_location | text | Section + page |
 | ai_note | text | |
 | linked_agency | text null | e.g. `JKM` |
+| **(+t)** quote_check | enum `found · page-mismatch · none` | Result of searching for the quote in `plan_text` (section 7) |
+| **(+t)** quote_check_note | text | e.g. "Page mismatch: quote found on p.13" |
+| **(+t)** ai_flags | jsonb `string[]` | Parser checks the item failed, e.g. `quote-too-long`, `missing-location`. Shown under the **Flagged** filter |
 | final_score | smallint null | Set when accepted or edited |
 | **(+)** final_is_na | boolean | Tells "officer chose N/A" apart from "not yet decided" |
 | final_note | text | |
@@ -245,12 +254,13 @@ erDiagram
 | status | enum `Not started · In progress · Done` | |
 | **(+)** confirmed | boolean | false = AI draft, true = the officer has confirmed it |
 | **(+)** sort_order | int | Critical gaps first |
+| **(+t)** discarded | boolean | true = the officer discarded it. Kept for the audit trail; left out of the register and CSV |
 
 ### `audit_log`
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
-| entity | text | `criterion_score` · `action` · `plan` |
+| entity | text | `plan` · `review` (policy reference) · `criterion_score` · `action` |
 | entity_id | uuid | |
 | field | text | |
 | old_value | text null | |
@@ -355,7 +365,8 @@ The root layout shows the **disclaimer banner** on every page.
 | Env | Database | AI key | Deploy |
 |---|---|---|---|
 | Local | Neon dev branch | Personal test key in `.env` | `npm run dev` |
-| Production | Neon main branch | Vercel env var | Automatic on push to `main` |
+| Preview | Neon dev branch | Vercel env var (Preview) | Automatic on push to any other branch |
+| Production | Neon main branch | Vercel env var (Production) | Automatic on push to `main` |
 
 Migrations: `drizzle-kit generate`, commit the SQL, then `drizzle-kit migrate` against the target branch. Try risky changes on a Neon branch first.
 
@@ -367,7 +378,7 @@ Migrations: `drizzle-kit generate`, commit the SQL, then `drizzle-kit migrate` a
 |---|---|
 | 1. Setup + hello deploy | TanStack Start skeleton, `__root.tsx` with disclaimer, GitHub, Vercel |
 | 2. DB + seed | `db/schema.ts`, migrations, `scripts/pdf-to-text.ts`, `scripts/seed.ts` |
-| 3. Rubric + scoring + manual screen | `rubric.ts`, `scoring.ts` + tests, verify screen in manual mode |
+| 3. Rubric + scoring + manual screen | `rubric.ts`, `scoring.ts` + tests, `createManualReview`, verify screen in manual mode |
 | 4. Gemini review | `ai/*`, `prompts/*`, `runAiReview` |
 | 5. Verify/edit + audit | Accept/edit on the verify screen, `audit.ts` |
 | 6. Result summary | Result page, `ScoreWorking` |
@@ -386,7 +397,10 @@ Migrations: `drizzle-kit generate`, commit the SQL, then `drizzle-kit migrate` a
 
 ## 13. Open questions
 
-1. A dimension where every item is N/A: how should its weight be handled?
-2. Should the **(+)** columns in section 5 be added? (Recommended. Without them the review cannot store AI-detected missing documents, or tell draft actions apart from confirmed ones.)
-3. Turn on Vercel Deployment Protection for the pilot URL?
-4. The brief puts plan notes in the plan's language and keeps the UI in English. Confirm that the CSV export follows the same rule.
+The build tickets are in [`tickets/`](tickets/README.md), mapped to section 11.
+
+1. A dimension where every item is N/A: how should its weight be handled? (needed by ticket 03)
+2. Should the **(+)** and **(+t)** columns in section 5 be added? (Recommended. Without them the review cannot store AI-detected missing documents, parser flags or quote checks, or tell draft and discarded actions apart from confirmed ones.)
+3. Turn on Vercel Deployment Protection for the pilot URL? Decide **before ticket 07 goes live**: with no login, anyone with the URL can run Gemini reviews and use up the quota.
+4. The brief puts plan notes in the plan's language and keeps the UI in English. Confirm that the CSV export follows the same rule. (needed by ticket 09)
+5. Neon driver: use the WebSocket `Pool` driver instead of the HTTP driver, so changes and their audit rows save in one transaction (section 2). Recommended; confirm against current Drizzle/Neon docs at ticket 01.

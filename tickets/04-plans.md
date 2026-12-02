@@ -27,3 +27,10 @@ Keep the repeat-run check ("x of 28 AI scores differ between runs") working from
 - [ ] The browser never receives `DATABASE_URL` (check the network tab and built client files)
 - [ ] Loading, empty and error states shown on all three screens
 - [ ] Screens still match their mockups
+
+## How to test
+1. Open the app. The Seberang Perai plan should be in the list.
+2. Click **New plan**, fill it in with a dummy plan, paste text with `[p.1]` and `[p.2]`, and save. You should land on its Plan detail page.
+3. Reload the browser, then open the app on your phone. The new plan should still be there.
+4. Try saving with the year left blank. You should see "Enter a year such as 2018."
+5. Change the plan id in the address bar to nonsense. You should see "Plan not found".

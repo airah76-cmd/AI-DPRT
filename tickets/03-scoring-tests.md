@@ -18,7 +18,7 @@
    - rating bands at the edges: 39.99 / 40 / 59.99 / 60 / 79.99 / 80
    - critical gap = critical item with final score 0 or 1
    - cap rule: any critical gap caps the rating at **Developing**
-   - the mockup's Result example (dimension scores on the Result mockup) gives **24.2 · Initial · 5 critical gaps**
+   - the Result mockup's example scores give **24.2 · Initial · 5 critical gaps**
 4. Decide and implement the three edge cases in ARCHITECTURE.md §6:
    - a dimension where every item is N/A
    - rounding (proposal: full precision stored, 1 decimal place shown)
@@ -28,6 +28,10 @@
 - [ ] `npm test` passes
 - [ ] Each edge-case decision is written in ARCHITECTURE.md §6 and has a test
 - [ ] The Result screen still shows the same score working
+
+## How to test
+1. Run `npm test`. Every test should show as passed (green).
+2. Open the Result screen with the sample data. The overall score and rating should be the same as before this ticket.
 
 ## Decision needed
 How to weight a dimension where every item is N/A.
