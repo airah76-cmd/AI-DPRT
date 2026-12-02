@@ -41,3 +41,7 @@ The officer can start a manual review, accept or edit each of the 28 scores, eve
 3. Try to save item 1.2 with no note. You should see an error and nothing saved.
 4. In the Neon console, open `audit_log`. There should be rows for item 1.1 showing the old and new values.
 5. Score all 28 items. The progress bar reaches 28 of 28 and the Plan detail table shows the review as Complete.
+
+## Carried from the ticket 04 review
+- `createPlan` (`src/server/plans.ts`) writes no audit row yet. Once `logChange()` exists, save the plan and a `plan` / `created` audit row in one transaction.
+- `progressOf` (`src/lib/review-summary.ts`) treats a review as complete when every existing row is verified. Require all 28 rubric items, and create all 28 score rows in one transaction.
