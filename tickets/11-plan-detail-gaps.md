@@ -14,6 +14,7 @@ Build the two things on the Plan detail mockup (`PlanDetail.dc.html`) that the c
    - Link under the plan-text preview opens the whole text (full-height panel or its own page), with page markers visible
 
 ## Done when
+- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/11-review.md`
 - [ ] Plan edits survive a reload and are in `audit_log`
 - [ ] Full text readable for the 17-page seed plan
 - [ ] Screen still matches its mockup

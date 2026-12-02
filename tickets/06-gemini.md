@@ -21,6 +21,7 @@ Server-only code that sends a plan to Gemini and returns a validated draft revie
 8. Tests for the parser and quote check using saved sample replies (no live API calls in tests).
 
 ## Done when
+- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/06-review.md`
 - [ ] Nothing under `src/ai/` or `src/prompts/` is reachable from browser code
 - [ ] Parser tests cover: valid reply, missing id, extra id, long quote, score ≥ 1 with no quote, invalid JSON
 - [ ] Quote-check tests cover found, page mismatch and not found

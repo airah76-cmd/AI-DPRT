@@ -15,6 +15,7 @@ The app is ready for the pilot: no sample data left, consistent states on every 
 7. **Deployment** — confirm Vercel env vars are set for Preview and Production; run the happy path on the deployed URL; check Deployment Protection is on as decided in ticket 07.
 
 ## Done when
+- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/12-review.md`
 - [ ] No code imports the sample data or browser store
 - [ ] Happy path (BRIEF.md §2) works on the deployed URL, keyboard only, at desktop and phone width
 - [ ] Each screen signed off against its mockup

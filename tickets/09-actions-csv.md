@@ -26,6 +26,7 @@ The officer confirms, edits, adds or discards actions so the register matches th
 - Export buttons here and on Result download real files
 
 ## Done when
+- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/09-review.md`
 - [ ] Confirm, edit, add and discard survive a reload and are in `audit_log`
 - [ ] Discarded actions are still in the database with `discarded = true`
 - [ ] Every item with a final score of 0–2 is covered by an action, or listed as uncovered

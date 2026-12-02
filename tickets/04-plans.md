@@ -22,6 +22,7 @@ Plans are created, listed and opened from the database. Screens 1–3 stop using
 Keep the repeat-run check ("x of 28 AI scores differ between runs") working from database data.
 
 ## Done when
+- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/04-review.md`
 - [ ] A plan created on `/plans/new` is still there after a browser reload and on another device
 - [ ] The seeded plan shows on `/`
 - [ ] The browser never receives `DATABASE_URL` (check the network tab and built client files)

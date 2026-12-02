@@ -8,6 +8,7 @@
 - A ticket that touches a screen is done only when that screen works on real data, shows loading / saving / error states, and still matches its mockup.
 - Every ticket has a **How to test** section in plain language (BRIEF.md §9.6).
 - No deleting files or data without asking first (BRIEF.md §9.4).
+- **Every ticket goes through the review loop in [`CLAUDE.md`](../CLAUDE.md):** build on its own branch → self-check → code review by the `code-reviewer` agent (**Sonnet**) → fix → review again until **CLEAN** → plan owner's OK → merge. Review reports are kept in [`reviews/`](reviews/).
 
 | # | Ticket | Build step | Depends on |
 |---|---|---|---|

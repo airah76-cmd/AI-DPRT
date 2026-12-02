@@ -27,6 +27,7 @@ The officer can start a manual review, accept or edit each of the 28 scores, eve
   - Saving state on the card; an error if a save fails (the card must not show "logged" unless the save worked)
 
 ## Done when
+- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/05-review.md`
 - [ ] A manual review can be created and all 28 items scored
 - [ ] Accepting and editing survive a reload
 - [ ] Each change writes one `audit_log` row per changed field, with old and new values

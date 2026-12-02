@@ -26,6 +26,7 @@ A Neon PostgreSQL database with all v1 tables, reachable from server functions t
 9. npm scripts: `db:generate`, `db:migrate`.
 
 ## Done when
+- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/01-review.md`
 - [ ] Migration applied on both Neon branches; tables visible in the Neon console
 - [ ] A test transaction (update + insert, then forced error) leaves no rows behind
 - [ ] `src/db/schema.ts` types line up with `src/data/types.ts` (or the types are derived from the schema)

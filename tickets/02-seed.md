@@ -17,6 +17,7 @@ The public Seberang Perai plan (2018) is loaded as a plan in the database, with 
 6. Runs locally only; nothing under `scripts/` or `seed/` is imported by the app.
 
 ## Done when
+- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/02-review.md`
 - [ ] `seed/seberang-perai.txt` has 17 page markers, `[p.1]` to `[p.17]`, and the text reads correctly (spot-check 3 pages against the PDF)
 - [ ] The plan appears on the Plans screen once ticket 04 is done
 - [ ] Running `npm run seed` twice leaves one plan

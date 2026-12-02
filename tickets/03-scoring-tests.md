@@ -25,6 +25,7 @@
    - a critical item marked N/A (proposal: not a gap, but highlighted)
 
 ## Done when
+- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/03-review.md`
 - [ ] `npm test` passes
 - [ ] Each edge-case decision is written in ARCHITECTURE.md §6 and has a test
 - [ ] The Result screen still shows the same score working

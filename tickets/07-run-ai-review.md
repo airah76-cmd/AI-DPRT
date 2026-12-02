@@ -27,6 +27,7 @@ Decide on **Vercel Deployment Protection** (ARCHITECTURE.md §13 q3) before this
 - Remove `createSampleAiReview` from use
 
 ## Done when
+- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/07-review.md`
 - [ ] Running on the seed plan creates 1 review, 28 pending scores and ≤ 10 draft actions
 - [ ] The review records the model name, rubric version and prompt version
 - [ ] Two runs on the same plan show the repeat-run check on Plan detail
