@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plans</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#1F5FAD}a:hover{color:#174A87}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F7F9; font-family: Inter, system-ui, sans-serif; color: #16191D">
+<header style="background: #FFFFFF; border-bottom: 1px solid #DDE1E6">
+<div style="max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #16191D; font-weight: 700; font-size: 18px"><span style="width: 32px; height: 32px; border-radius: 8px; background: #1F5FAD; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px">DP</span>AI-DPRT</a>
+<nav aria-label="Main" style="display: flex; gap: 20px; font-size: 14px; font-weight: 500"><a href="Main.dc.html" style="color: #16191D; text-decoration: none; border-bottom: 2px solid #1F5FAD; padding-bottom: 2px">Plans</a><a href="NewPlan.dc.html" style="text-decoration: none">New plan</a></nav>
+</div>
+<div role="note" style="background: #FFF4DB; color: #7A4B00; font-size: 13px; font-weight: 600; text-align: center; padding: 8px 16px; border-top: 1px solid #F1D9A0">Draft for officer verification. Not an official assessment.</div>
+</header>
+
+<main style="max-width: 1200px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700">Preparedness plans</h1>
+<p style="margin: 0; color: #5B6470; font-size: 15px">Flood preparedness plans loaded for review. Public or dummy plans only.</p>
+</div>
+<a href="NewPlan.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 8px; background: #1F5FAD; color: #FFFFFF; font-weight: 600; font-size: 15px; text-decoration: none"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>New plan</a>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #5B6470">Plans</span><span style="font-size: 26px; font-weight: 700">2</span></div>
+<div style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #5B6470">Reviews awaiting verification</span><span style="font-size: 26px; font-weight: 700">1</span></div>
+<div style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #5B6470">Open actions</span><span style="font-size: 26px; font-weight: 700">8</span></div>
+</div>
+
+<section aria-labelledby="plansHead" style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; overflow: hidden">
+<h2 id="plansHead" style="margin: 0; padding: 16px 20px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #DDE1E6">All plans</h2>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+<thead>
+<tr style="background: #F6F7F9; text-align: left; color: #5B6470">
+<th style="padding: 12px 20px; font-weight: 600">PBT</th>
+<th style="padding: 12px 20px; font-weight: 600">Plan title</th>
+<th style="padding: 12px 20px; font-weight: 600">Year</th>
+<th style="padding: 12px 20px; font-weight: 600">Latest review</th>
+<th style="padding: 12px 20px; font-weight: 600">Score</th>
+<th style="padding: 12px 20px; font-weight: 600">Open</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{plans}}" as="p" hint-placeholder-count="2">
+<tr style="border-top: 1px solid #EEF0F3">
+<td style="padding: 16px 20px; font-weight: 600">{{p.pbt}}</td>
+<td style="padding: 16px 20px">{{p.title}}</td>
+<td style="padding: 16px 20px">{{p.year}}</td>
+<td style="padding: 16px 20px"><span style="{{p.statusStyle}}">{{p.status}}</span></td>
+<td style="padding: 16px 20px; color: #5B6470">{{p.score}}</td>
+<td style="padding: 16px 20px"><a href="PlanDetail.dc.html" style="font-weight: 600; text-decoration: none">Open plan</a></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var pill = 'display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;';
+    return {
+      plans: [
+        { pbt: 'Majlis Bandaraya Seberang Perai', title: 'Pelan Pengurusan Bencana (main text)', year: '2018', status: 'Verifying · 19 of 28', statusStyle: pill + 'background:#E8F0FB;color:#174A87', score: 'Provisional' },
+        { pbt: 'Dummy PBT (training)', title: 'Training plan, flood chapter', year: '2025', status: 'No review yet', statusStyle: pill + 'background:#EEF0F3;color:#3D4450', score: '—' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

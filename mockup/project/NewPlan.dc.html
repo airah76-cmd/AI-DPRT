@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#1F5FAD}a:hover{color:#174A87}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F7F9; font-family: Inter, system-ui, sans-serif; color: #16191D">
+<header style="background: #FFFFFF; border-bottom: 1px solid #DDE1E6">
+<div style="max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #16191D; font-weight: 700; font-size: 18px"><span style="width: 32px; height: 32px; border-radius: 8px; background: #1F5FAD; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px">DP</span>AI-DPRT</a>
+<nav aria-label="Main" style="display: flex; gap: 20px; font-size: 14px; font-weight: 500"><a href="Main.dc.html" style="text-decoration: none">Plans</a><a href="NewPlan.dc.html" style="color: #16191D; text-decoration: none; border-bottom: 2px solid #1F5FAD; padding-bottom: 2px">New plan</a></nav>
+</div>
+<div role="note" style="background: #FFF4DB; color: #7A4B00; font-size: 13px; font-weight: 600; text-align: center; padding: 8px 16px; border-top: 1px solid #F1D9A0">Draft for officer verification. Not an official assessment.</div>
+</header>
+
+<main style="max-width: 880px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 24px">
+<nav aria-label="Breadcrumb" style="font-size: 13px; color: #5B6470"><a href="Main.dc.html">Plans</a> / New plan</nav>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700">New plan</h1>
+<p style="margin: 0; color: #5B6470; font-size: 15px">Create the plan record, list what is missing, then paste the plan text.</p>
+</div>
+
+<div role="note" style="display: flex; gap: 12px; align-items: flex-start; background: #E8F0FB; border: 1px solid #BCD3F0; border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #174A87">
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="10" cy="10" r="8"></circle><path d="M10 9v5M10 6.2v.1"></path></svg>
+<span><strong>Public or dummy plans only.</strong> The plan text is sent to the Google Gemini API, which is outside MyGovUC. Do not paste confidential or unpublished plans.</span>
+</div>
+
+<form style="display: flex; flex-direction: column; gap: 24px">
+<section aria-labelledby="s1" style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<h2 id="s1" style="margin: 0; font-size: 17px; font-weight: 600">1. Plan details</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">PBT name<input type="text" value="Majlis Bandaraya Seberang Perai" style="min-height: 44px; padding: 0 12px; border: 1px solid #C3C9D1; border-radius: 8px; font: inherit; font-weight: 400"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Year<input type="text" value="2018" style="min-height: 44px; padding: 0 12px; border: 1px solid #C3C9D1; border-radius: 8px; font: inherit; font-weight: 400"></label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Plan title<input type="text" value="Pelan Pengurusan Bencana (main text)" style="min-height: 44px; padding: 0 12px; border: 1px solid #C3C9D1; border-radius: 8px; font: inherit; font-weight: 400"></label>
+</section>
+
+<section aria-labelledby="s2" style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="s2" style="margin: 0; font-size: 17px; font-weight: 600">2. Documents not provided</h2>
+<p style="margin: 0; font-size: 14px; color: #5B6470">Annexes (Lampiran), SOPs (Perintah Tetap Operasi) or district plans the plan refers to but you are not pasting. Scores may be understated without them.</p>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{missing}}" as="m" hint-placeholder-count="3">
+<li style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; background: #F6F7F9; border: 1px solid #DDE1E6; border-radius: 999px; font-size: 14px">{{m}}<button type="button" aria-label="Remove {{m}}" style="width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: #5B6470; cursor: pointer; display: inline-flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"></path></svg></button></li>
+</sc-for>
+</ul>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<label style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Add a document<input type="text" placeholder="e.g. Perintah Tetap Operasi Banjir" style="min-height: 44px; padding: 0 12px; border: 1px solid #C3C9D1; border-radius: 8px; font: inherit; font-weight: 400"></label>
+<button type="button" style="align-self: flex-end; min-height: 44px; padding: 0 16px; border: 1px solid #C3C9D1; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Add</button>
+</div>
+</section>
+
+<section aria-labelledby="s3" style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="s3" style="margin: 0; font-size: 17px; font-weight: 600">3. Plan text</h2>
+<p style="margin: 0; font-size: 14px; color: #5B6470">Paste the full text. Start each page with a marker like <code style="background: #EEF0F3; padding: 1px 6px; border-radius: 4px">[p.12]</code> so quotes can be traced to pages.</p>
+</div>
+<label for="planText" style="font-size: 14px; font-weight: 600">Plan text with page markers</label>
+<textarea id="planText" rows="12" style="padding: 12px; border: 1px solid #C3C9D1; border-radius: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; line-height: 1.6; resize: vertical">[p.1]
+PELAN PENGURUSAN BENCANA
+MAJLIS BANDARAYA SEBERANG PERAI
+...
+[p.2]
+1. PENDAHULUAN
+...
+[p.3]
+...</textarea>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px">
+<span style="display: inline-flex; align-items: center; gap: 6px; color: #1E6B3A; font-weight: 600"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3 3 7-7"></path></svg>17 page markers found ([p.1] to [p.17])</span>
+<span style="color: #5B6470">38,420 characters</span>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid #C3C9D1; border-radius: 8px; background: #FFFFFF; color: #16191D; font-weight: 600; text-decoration: none">Cancel</a>
+<a href="PlanDetail.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px; background: #1F5FAD; color: #FFFFFF; font-weight: 600; text-decoration: none">Save plan</a>
+</div>
+</form>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { missing: ['Lampiran A–V', 'Perintah Tetap Operasi (PTO) Banjir', 'Pelan bencana daerah'] };
+  }
+}
+</script>
+</body>
+</html>

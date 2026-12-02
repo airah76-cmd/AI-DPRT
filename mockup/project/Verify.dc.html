@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Verify scores</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#1F5FAD}a:hover{color:#174A87}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F7F9; font-family: Inter, system-ui, sans-serif; color: #16191D">
+<header style="background: #FFFFFF; border-bottom: 1px solid #DDE1E6">
+<div style="max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #16191D; font-weight: 700; font-size: 18px"><span style="width: 32px; height: 32px; border-radius: 8px; background: #1F5FAD; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px">DP</span>AI-DPRT</a>
+<nav aria-label="Main" style="display: flex; gap: 20px; font-size: 14px; font-weight: 500"><a href="Main.dc.html" style="color: #16191D; text-decoration: none; border-bottom: 2px solid #1F5FAD; padding-bottom: 2px">Plans</a><a href="NewPlan.dc.html" style="text-decoration: none">New plan</a></nav>
+</div>
+<div role="note" style="background: #FFF4DB; color: #7A4B00; font-size: 13px; font-weight: 600; text-align: center; padding: 8px 16px; border-top: 1px solid #F1D9A0">Draft for officer verification. Not an official assessment.</div>
+</header>
+
+<main style="max-width: 1200px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 20px">
+<nav aria-label="Breadcrumb" style="font-size: 13px; color: #5B6470"><a href="Main.dc.html">Plans</a> / <a href="PlanDetail.dc.html">Seberang Perai 2018</a> / Review #2 / Verify</nav>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700">Verify AI scores</h1>
+<p style="margin: 0; color: #5B6470; font-size: 15px">Accept each draft, or edit the score and note. Every change is logged.</p>
+</div>
+<a href="Result.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid #C3C9D1; border-radius: 8px; background: #FFFFFF; color: #16191D; font-weight: 600; text-decoration: none">View result (provisional)</a>
+</div>
+
+<section aria-label="Progress" style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 14px"><strong>{{done}} of 28 verified</strong><span style="color: #5B6470">{{left}} pending · review is complete when all 28 are verified</span></div>
+<div style="height: 8px; border-radius: 999px; background: #EEF0F3; overflow: hidden"><div style="{{barStyle}}"></div></div>
+</section>
+
+<div role="note" style="display: flex; gap: 12px; align-items: flex-start; background: #FFF4DB; border: 1px solid #F1D9A0; border-radius: 12px; padding: 12px 16px; font-size: 14px; color: #7A4B00">
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M10 2.5l8 14.5H2z"></path><path d="M10 8v4M10 14.4v.1"></path></svg>
+<span><strong>Missing documents:</strong> Lampiran A–V, PTO Banjir and the district plan are referred to but not provided. Scores may be understated. <strong>Policy reference found:</strong> Arahan MKN No. 20 — confirm it on the result page.</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<nav aria-label="Dimensions" style="flex: 1 1 240px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{dims}}" as="d" hint-placeholder-count="6">
+<a href="#" style="{{d.style}}"><span>{{d.name}}</span><span style="font-size: 12px; font-weight: 600; color: #5B6470">{{d.count}}</span></a>
+</sc-for>
+</nav>
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">3. Preparedness actions and resources <span style="font-weight: 500; color: #5B6470; font-size: 15px">· weight 20%</span></h2>
+<div role="group" aria-label="Filter" style="display: flex; gap: 6px; font-size: 13px">
+<button type="button" style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #1F5FAD; background: #E8F0FB; color: #174A87; font: inherit; font-weight: 600">All</button>
+<button type="button" style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #C3C9D1; background: #FFFFFF; font: inherit">Pending</button>
+<button type="button" style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #C3C9D1; background: #FFFFFF; font: inherit">Flagged</button>
+</div>
+</div>
+
+<sc-for list="{{items}}" as="it" hint-placeholder-count="6">
+<article style="{{it.cardStyle}}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="font-size: 13px; font-weight: 700; color: #5B6470">{{it.id}}</span>
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">{{it.title}}</h3>
+<sc-if value="{{it.cg}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 999px; background: #FDECEA; color: #9B1C1C; font-size: 12px; font-weight: 700">Critical · {{it.cg}}</span></sc-if>
+<sc-if value="{{it.linked}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 999px; background: #EEF0F3; color: #3D4450; font-size: 12px; font-weight: 600">Linked to {{it.linked}}</span></sc-if>
+</div>
+<span style="font-size: 13px; color: #5B6470">4 looks like: {{it.four}}</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-size: 12px; color: #5B6470">AI score</span>
+<span style="{{it.chipStyle}}">{{it.aiLabel}}</span>
+</div>
+</div>
+
+<sc-if value="{{it.hasQuote}}" hint-placeholder-val="{{ true }}">
+<blockquote lang="ms" style="margin: 0; padding: 10px 14px; background: #F6F7F9; border-radius: 8px; font-size: 14px; line-height: 1.55; font-style: italic">“{{it.quote}}”</blockquote>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; align-items: center">
+<span style="color: #3D4450"><strong>Location:</strong> {{it.loc}}</span>
+<span style="{{it.badgeStyle}}">{{it.badge}}</span>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #3D4450"><strong style="color: #16191D">AI note:</strong> {{it.note}}</p>
+
+<sc-if value="{{it.isEditing}}" hint-placeholder-val="{{ false }}">
+<div style="border-top: 1px solid #EEF0F3; padding-top: 14px; display: flex; flex-direction: column; gap: 12px">
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 8px">Your score</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<label style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid #C3C9D1; border-radius: 8px; font-size: 14px"><input type="radio" name="s34">0</label>
+<label style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid #C3C9D1; border-radius: 8px; font-size: 14px"><input type="radio" name="s34">1</label>
+<label style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 2px solid #1F5FAD; background: #E8F0FB; border-radius: 8px; font-size: 14px; font-weight: 600"><input type="radio" name="s34" checked>2</label>
+<label style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid #C3C9D1; border-radius: 8px; font-size: 14px"><input type="radio" name="s34">3</label>
+<label style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid #C3C9D1; border-radius: 8px; font-size: 14px"><input type="radio" name="s34">4</label>
+<label style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid #C3C9D1; border-radius: 8px; font-size: 14px"><input type="radio" name="s34">N/A</label>
+</div>
+</fieldset>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Your note (reason for change)<textarea rows="3" style="padding: 10px 12px; border: 1px solid #C3C9D1; border-radius: 8px; font: inherit; font-weight: 400">Inventory list exists in Lampiran (not provided); the main text names boats and pumps. Raised to 2 after checking with Jabatan Kejuruteraan.</textarea></label>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" onClick="{{it.save}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #1F5FAD; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Save change</button>
+<button type="button" onClick="{{cancel}}" style="min-height: 44px; padding: 0 18px; border: 1px solid #C3C9D1; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Cancel</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{it.showActions}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid #EEF0F3; padding-top: 14px">
+<button type="button" onClick="{{it.accept}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: #1F5FAD; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3 3 7-7"></path></svg>Accept {{it.aiLabel}}</button>
+<button type="button" onClick="{{it.edit}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #C3C9D1; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Edit score or note</button>
+</div>
+</sc-if>
+
+<sc-if value="{{it.isDone}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #EEF0F3; padding-top: 12px; font-size: 14px">
+<span style="display: inline-flex; align-items: center; gap: 6px; color: #1E6B3A; font-weight: 600"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3 3 7-7"></path></svg>{{it.doneText}}</span>
+<button type="button" onClick="{{it.edit}}" style="min-height: 36px; padding: 0 12px; border: 0; background: transparent; color: #1F5FAD; font: inherit; font-weight: 600; cursor: pointer">Change</button>
+</div>
+</sc-if>
+</article>
+</sc-for>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px">
+<a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid #C3C9D1; border-radius: 8px; background: #FFFFFF; color: #16191D; font-weight: 600; text-decoration: none">← 2. Roles and coordination</a>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px; background: #1F5FAD; color: #FFFFFF; font-weight: 600; text-decoration: none">4. Community and vulnerable groups →</a>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { status: { '3.1': 'accepted', '3.2': 'pending', '3.3': 'pending', '3.4': 'pending', '3.5': 'accepted', '3.6': 'pending' }, editing: '3.4' };
+  }
+  renderVals() {
+    var self = this;
+    var st = this.state.status;
+    var chip = function (s) {
+      var c = { '0': ['#FDECEA', '#9B1C1C'], '1': ['#FFF0E0', '#8A3C00'], '2': ['#FFF4DB', '#7A4B00'], '3': ['#E6F4EA', '#1E6B3A'], '4': ['#DDF0E4', '#14532D'] }[s] || ['#EEF0F3', '#3D4450'];
+      return 'display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:32px;padding:0 8px;border-radius:8px;font-weight:700;font-size:15px;background:' + c[0] + ';color:' + c[1];
+    };
+    var ok = 'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#E6F4EA;color:#1E6B3A';
+    var warn = 'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#FFF0E0;color:#8A3C00';
+    var none = 'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#EEF0F3;color:#3D4450';
+    var raw = [
+      { id: '3.1', title: 'Pre-monsoon actions listed', four: 'specific tasks with owners and target dates', ai: '1', quote: 'Persediaan menghadapi musim tengkujuh hendaklah dibuat lebih awal oleh semua jabatan.', loc: 'Bahagian 4, p.9', badge: 'Quote found on p.9', badgeStyle: ok, note: 'General statement of intent; no tasks, owners or dates.' },
+      { id: '3.2', title: 'Evacuation centres and routes', cg: 'CG4', linked: 'JKM', four: 'centres with capacity, manager and inspection date; routes identified', ai: '2', quote: 'Pusat pemindahan sementara diuruskan oleh JKM berdasarkan senarai PPS daerah.', loc: 'Bahagian 5.2, p.11', badge: 'Quote found on p.11', badgeStyle: ok, note: 'Names JKM and refers to the district PPS list. Capacities and routes not evidenced in documents reviewed.' },
+      { id: '3.3', title: 'Early warning and dissemination', cg: 'CG5', linked: 'JPS / MetMalaysia', four: 'how warnings reach the PBT and residents, by which channels', ai: '2', quote: 'Amaran banjir daripada JPS dan MetMalaysia akan disebarkan kepada ketua-ketua jabatan.', loc: 'Bahagian 5.3, p.12', badge: 'Page mismatch: quote found on p.13', badgeStyle: warn, note: 'Warning source named; channels to residents not described.' },
+      { id: '3.4', title: 'Equipment and supplies', four: 'inventory with location and condition-check date', ai: '1', quote: 'Senarai peralatan seperti bot, pam dan jentera hendaklah dikemas kini.', loc: 'Bahagian 4.3, p.10', badge: 'Quote found on p.10', badgeStyle: ok, note: 'Mentions equipment types only; no inventory, locations or check dates.' },
+      { id: '3.5', title: 'Budget and funding', four: 'allocated budget or funding source', ai: '0', loc: '—', badge: 'No quote (score 0)', badgeStyle: none, note: 'Not evidenced in documents reviewed.' },
+      { id: '3.6', title: 'Drainage adequacy', cg: 'CG8', four: 'problem drains identified, with maintenance schedule and KPIs', ai: '0', loc: '—', badge: 'No quote (score 0)', badgeStyle: none, note: 'Not evidenced in documents reviewed.' }
+    ];
+    var items = raw.map(function (r) {
+      var s = st[r.id];
+      var editing = self.state.editing === r.id;
+      var done = s !== 'pending' && !editing;
+      var border = editing ? '#1F5FAD' : (s === 'pending' ? '#DDE1E6' : '#B7DCC3');
+      return Object.assign({}, r, {
+        cg: r.cg || '', linked: r.linked || '',
+        hasQuote: !!r.quote,
+        aiLabel: r.ai,
+        chipStyle: chip(r.ai),
+        isEditing: editing,
+        showActions: s === 'pending' && !editing,
+        isDone: done,
+        doneText: s === 'edited' ? 'Edited to 2 by officer · logged' : 'Accepted ' + r.ai + ' · logged',
+        cardStyle: 'background:#FFFFFF;border:' + (editing ? '2px' : '1px') + ' solid ' + border + ';border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px',
+        accept: function () { var n = Object.assign({}, self.state.status); n[r.id] = 'accepted'; self.setState({ status: n }); },
+        edit: function () { self.setState({ editing: r.id }); },
+        save: function () { var n = Object.assign({}, self.state.status); n[r.id] = 'edited'; self.setState({ status: n, editing: null }); }
+      });
+    });
+    var d3 = raw.filter(function (r) { return st[r.id] !== 'pending'; }).length;
+    var done = 17 + d3;
+    var nav = 'display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:8px;text-decoration:none;font-size:14px;';
+    var dims = [
+      { name: '1. Hazard and risk', count: '5/5' },
+      { name: '2. Roles and coordination', count: '5/5' },
+      { name: '3. Preparedness and resources', count: d3 + '/6', active: true },
+      { name: '4. Community and vulnerable groups', count: '4/4' },
+      { name: '5. Timelines and indicators', count: '3/4' },
+      { name: '6. Exercises and plan review', count: '0/4' }
+    ].map(function (d) { return Object.assign({}, d, { style: nav + (d.active ? 'background:#E8F0FB;color:#174A87;font-weight:600' : 'color:#16191D') }); });
+    return {
+      items: items, dims: dims, done: done, left: 28 - done,
+      barStyle: 'height:100%;background:#1F5FAD;width:' + Math.round(done / 28 * 100) + '%',
+      cancel: function () { self.setState({ editing: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

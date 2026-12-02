@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#1F5FAD}a:hover{color:#174A87}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F7F9; font-family: Inter, system-ui, sans-serif; color: #16191D">
+<header style="background: #FFFFFF; border-bottom: 1px solid #DDE1E6">
+<div style="max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #16191D; font-weight: 700; font-size: 18px"><span style="width: 32px; height: 32px; border-radius: 8px; background: #1F5FAD; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px">DP</span>AI-DPRT</a>
+<nav aria-label="Main" style="display: flex; gap: 20px; font-size: 14px; font-weight: 500"><a href="Main.dc.html" style="color: #16191D; text-decoration: none; border-bottom: 2px solid #1F5FAD; padding-bottom: 2px">Plans</a><a href="NewPlan.dc.html" style="text-decoration: none">New plan</a></nav>
+</div>
+<div role="note" style="background: #FFF4DB; color: #7A4B00; font-size: 13px; font-weight: 600; text-align: center; padding: 8px 16px; border-top: 1px solid #F1D9A0">Draft for officer verification. Not an official assessment.</div>
+</header>
+
+<main style="max-width: 1200px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 24px">
+<nav aria-label="Breadcrumb" style="font-size: 13px; color: #5B6470"><a href="Main.dc.html">Plans</a> / Seberang Perai 2018</nav>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; color: #5B6470; text-transform: uppercase; letter-spacing: 0.04em">Majlis Bandaraya Seberang Perai · 2018</span>
+<h1 style="margin: 0; font-size: 28px; font-weight: 700">Pelan Pengurusan Bencana (main text)</h1>
+</div>
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #C3C9D1; border-radius: 8px; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Edit plan details</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+<section aria-labelledby="runHead" style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<h2 id="runHead" style="margin: 0; font-size: 17px; font-weight: 600">Start a review</h2>
+<p style="margin: 0; font-size: 14px; color: #3D4450; line-height: 1.55">The AI drafts a score, quote, page and note for each of the 28 sub-criteria. You then verify every item. Nothing is accepted automatically.</p>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; font-size: 13px">
+<div style="background: #F6F7F9; border-radius: 8px; padding: 10px 12px"><dt style="color: #5B6470">Rubric</dt><dd style="margin: 2px 0 0; font-weight: 600">v2.8 · 28 items · 8 CGs</dd></div>
+<div style="background: #F6F7F9; border-radius: 8px; padding: 10px 12px"><dt style="color: #5B6470">Prompt</dt><dd style="margin: 2px 0 0; font-weight: 600">review-v1</dd></div>
+<div style="background: #F6F7F9; border-radius: 8px; padding: 10px 12px"><dt style="color: #5B6470">Model</dt><dd style="margin: 2px 0 0; font-weight: 600">[GEMINI_MODEL]</dd></div>
+</dl>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="Verify.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 8px; background: #1F5FAD; color: #FFFFFF; font-weight: 600; text-decoration: none"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3l8 5-8 5z"></path></svg>Run AI review</a>
+<a href="Verify.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid #C3C9D1; border-radius: 8px; background: #FFFFFF; color: #16191D; font-weight: 600; text-decoration: none">Score manually</a>
+</div>
+<div role="status" style="display: flex; flex-direction: column; gap: 8px; border: 1px dashed #BCD3F0; background: #F3F7FD; border-radius: 8px; padding: 12px 14px">
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; color: #174A87"><span>While running: Gemini is reading 17 pages…</span><span>about 30–60 s</span></div>
+<div style="height: 6px; border-radius: 999px; background: #DCE6F5; overflow: hidden"><div style="width: 55%; height: 100%; background: #1F5FAD"></div></div>
+<span style="font-size: 12px; color: #3D4450">If the reply does not match the schema it is retried once, then an error is shown here.</span>
+</div>
+</section>
+
+<section aria-labelledby="revHead" style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 16px 20px; border-bottom: 1px solid #DDE1E6">
+<h2 id="revHead" style="margin: 0; font-size: 16px; font-weight: 600">Reviews of this plan</h2>
+<span style="font-size: 13px; color: #5B6470">Repeat-run check: <strong style="color: #16191D">3 of 28 AI scores differ</strong> between runs 1 and 2</span>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 680px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="background: #F6F7F9; text-align: left; color: #5B6470">
+<th style="padding: 12px 20px; font-weight: 600">Run</th><th style="padding: 12px 20px; font-weight: 600">Date</th><th style="padding: 12px 20px; font-weight: 600">Versions</th><th style="padding: 12px 20px; font-weight: 600">Status</th><th style="padding: 12px 20px; font-weight: 600">Result</th><th style="padding: 12px 20px; font-weight: 600">Open</th>
+</tr></thead>
+<tbody>
+<tr style="border-top: 1px solid #EEF0F3"><td style="padding: 14px 20px; font-weight: 600">#2 · AI</td><td style="padding: 14px 20px">2 Dec 2026</td><td style="padding: 14px 20px; color: #5B6470">v2.8 · review-v1</td><td style="padding: 14px 20px"><span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #E8F0FB; color: #174A87">Verifying · 19 of 28</span></td><td style="padding: 14px 20px; color: #5B6470">Provisional</td><td style="padding: 14px 20px"><a href="Verify.dc.html" style="font-weight: 600; text-decoration: none">Continue</a></td></tr>
+<tr style="border-top: 1px solid #EEF0F3"><td style="padding: 14px 20px; font-weight: 600">#1 · AI</td><td style="padding: 14px 20px">1 Dec 2026</td><td style="padding: 14px 20px; color: #5B6470">v2.8 · review-v1</td><td style="padding: 14px 20px"><span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #E6F4EA; color: #1E6B3A">Complete</span></td><td style="padding: 14px 20px">24.2 · Initial</td><td style="padding: 14px 20px"><a href="Result.dc.html" style="font-weight: 600; text-decoration: none">View result</a></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+
+<aside aria-label="Plan summary" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section aria-labelledby="missHead" style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="missHead" style="margin: 0; font-size: 15px; font-weight: 600">Documents not provided</h2>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.7"><li>Lampiran A–V</li><li>Perintah Tetap Operasi (PTO) Banjir</li><li>Pelan bencana daerah</li></ul>
+<p style="margin: 0; font-size: 13px; color: #7A4B00; background: #FFF4DB; border-radius: 8px; padding: 8px 10px">Scores may be understated.</p>
+</section>
+<section aria-labelledby="textHead" style="background: #FFFFFF; border: 1px solid #DDE1E6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 id="textHead" style="margin: 0; font-size: 15px; font-weight: 600">Plan text</h2>
+<span style="font-size: 14px">17 pages · [p.1] to [p.17]</span>
+<pre style="margin: 0; max-height: 160px; overflow: auto; background: #F6F7F9; border-radius: 8px; padding: 10px; font-size: 12px; line-height: 1.6; white-space: pre-wrap">[p.1]
+PELAN PENGURUSAN BENCANA
+MAJLIS BANDARAYA SEBERANG PERAI
+…</pre>
+<a href="#" style="font-size: 14px; font-weight: 600">View full text</a>
+</section>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
