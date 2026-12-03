@@ -20,10 +20,10 @@ Build the two things on the Plan detail mockup (`PlanDetail.dc.html`) that the c
 - Existing reviews keep their scores, quotes and notes, but their screens read the plan name, title, year and missing documents live. The warning says so.
 
 ## Done when
-- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/11-review.md`
-- [ ] Plan edits survive a reload and are in `audit_log`
-- [ ] Full text readable for the 17-page seed plan
-- [ ] Screen still matches its mockup
+- [x] Code review (Sonnet) is **CLEAN**, recorded in `reviews/11-review.md`
+- [x] Plan edits survive a reload and are in `audit_log`
+- [x] Full text readable for the 17-page seed plan
+- [x] Screen still matches its mockup
 
 ## How to test
 1. Open a plan and click **Edit plan details**. Change the year and save. Reload; the new year should show.
