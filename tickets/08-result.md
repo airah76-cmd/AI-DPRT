@@ -18,12 +18,12 @@ The Result screen shows the score working, rating, cap rule, critical gaps, miss
 - "Export review CSV" button calls ticket 09's export (hidden or disabled until 09 is done)
 
 ## Done when
-- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/08-review.md`
-- [ ] With the Result mockup's final scores, the screen shows **24.2 / 100 · Initial · 5 of 8 critical gaps**
-- [ ] Changing a final score on Verify changes the result
-- [ ] `overall_score` and `rating` are saved only once the review is complete
-- [ ] Policy confirm/correct survives a reload and is in `audit_log`
-- [ ] Screen still matches its mockup
+- [x] Code review (Sonnet) is **CLEAN**, recorded in `reviews/08-review.md`
+- [x] With the Result mockup's final scores, the screen shows **24.2 / 100 · Initial · 5 of 8 critical gaps**
+- [x] Changing a final score on Verify changes the result
+- [x] `overall_score` and `rating` are saved only once the review is complete
+- [x] Policy confirm/correct survives a reload and is in `audit_log`
+- [x] Screen still matches its mockup
 
 ## How to test
 1. Using a manual review from ticket 05, enter the scores from the Result mockup (1.1 = 2, 1.2 = 1, 1.3 = 0 …).
