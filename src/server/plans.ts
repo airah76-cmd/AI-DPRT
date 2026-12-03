@@ -5,7 +5,7 @@ import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import { withDb, type Db } from '../db/client.ts'
 import { actions, criterionScores, plans, reviews } from '../db/schema.ts'
-import { fieldErrors, newPlanSchema, type NewPlanInput, type PlanFieldErrors } from '../lib/plan-schema'
+import { fieldErrors, newPlanSchema, type NewPlanInput, type PlanChangesInput, type PlanFieldErrors } from '../lib/plan-schema'
 import {
   aiScoreDifferences,
   progressOf,
@@ -15,6 +15,9 @@ import {
   type ScoreRowLite,
 } from '../lib/review-summary'
 import { logChange } from './audit'
+import { updatePlanIn, type UpdatePlanResult } from './plan-store'
+
+export type { UpdatePlanResult } from './plan-store'
 
 // ---------- shapes sent to the browser ----------
 
@@ -157,6 +160,11 @@ export const createPlan = createServerFn({ method: 'POST' })
     )
     return { ok: true, planId }
   })
+
+/** Edit plan details. Only the fields sent are changed; each change is logged. */
+export const updatePlan = createServerFn({ method: 'POST' })
+  .validator((input: { planId: string; changes: PlanChangesInput }) => input)
+  .handler(({ data }): Promise<UpdatePlanResult> => withDb((db) => updatePlanIn(db, String(data.planId), data.changes)))
 
 /** Plan detail screen. Returns null when there is no plan with this id. */
 export const getPlan = createServerFn({ method: 'GET' })
