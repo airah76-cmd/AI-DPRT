@@ -1,7 +1,7 @@
 // Ticket 06: checks a Gemini reply (ARCHITECTURE.md section 7).
 // Two kinds of problem:
 // - The reply as a whole is unusable (not JSON, wrong shape, rubric ids missing,
-//   unknown or repeated). It is rejected, so gemini.ts can retry once.
+//   unknown or repeated). It is rejected, so claude.ts can retry once.
 // - One item breaks an evidence rule (long quote, score >= 1 without quote or
 //   location). The item is kept exactly as the AI sent it and gets flag reasons
 //   for the officer. Nothing is fixed quietly. Ticket 07 saves the flags to
@@ -58,7 +58,7 @@ export function idProblems(ids: string[]): string[] {
   return problems
 }
 
-/** Parses and checks the raw reply text from Gemini. */
+/** Parses and checks the raw reply text from the AI. */
 export function parseReview(raw: string): ParseResult {
   let json: unknown
   try {

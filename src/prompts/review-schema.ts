@@ -1,8 +1,9 @@
-// Ticket 06: the shape of a Gemini review reply (ARCHITECTURE.md section 7).
-// One Zod schema checks the reply; the JSON schema sent to Gemini is generated
+// Tickets 06 and 13: the shape of an AI review reply (ARCHITECTURE.md section 7).
+// One Zod schema checks the reply; the JSON schema sent to Claude is generated
 // from it, so the two cannot drift apart. No totals, ratings or gap flags: the
 // code calculates those (src/scoring.ts).
 import '@tanstack/react-start/server-only'
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import { ALL_ITEMS } from '../rubric'
 
@@ -46,20 +47,16 @@ export const aiReviewSchema = z.object({
 export type AiCriterion = z.infer<typeof aiCriterionSchema>
 export type AiReview = z.infer<typeof aiReviewSchema>
 
-type JsonSchema = Record<string, unknown> & { properties?: Record<string, JsonSchema>; items?: JsonSchema }
+const requestSchema = aiReviewSchema.extend({
+  criteria: z.array(aiCriterionSchema.extend({ id: z.enum(ALL_ITEMS.map((item) => item.id)) })),
+})
 
 /**
- * The JSON schema sent to Gemini as `responseJsonSchema`. Generated from
- * aiReviewSchema, plus two hints Zod does not hold: the criteria list has
- * exactly one item per rubric id, and each id is one of the rubric ids.
- * Gemini treats the schema as guidance; the reply is still checked by Zod.
+ * The JSON schema sent to Claude as `output_config.format`. Generated from
+ * aiReviewSchema, with each id limited to the rubric ids. The SDK helper drops
+ * the limits Claude's schemas do not accept (such as 0 to 4, or 10 actions) into
+ * descriptions; the reply is still checked against all of them by Zod.
  */
-export function geminiResponseSchema(): JsonSchema {
-  const schema = z.toJSONSchema(aiReviewSchema) as JsonSchema
-  delete schema.$schema
-  const criteria = schema.properties!.criteria
-  criteria.minItems = ALL_ITEMS.length
-  criteria.maxItems = ALL_ITEMS.length
-  criteria.items!.properties!.id.enum = ALL_ITEMS.map((i) => i.id)
-  return schema
+export function responseSchema(): Record<string, unknown> {
+  return zodOutputFormat(requestSchema).schema
 }

@@ -1,4 +1,4 @@
-// Ticket 07: turns a checked Gemini review into the rows to save. Pure: no
+// Ticket 07: turns a checked AI review into the rows to save. Pure: no
 // database and no network, so it can be unit-tested. The AI's scores, quotes and
 // notes are copied as sent; the officer-owned columns keep their defaults.
 import '@tanstack/react-start/server-only'

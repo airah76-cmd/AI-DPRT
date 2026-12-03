@@ -74,7 +74,7 @@ export function PlanForm({
       <div role="note" className="banner info">
         <Icon.info />
         <span>
-          <strong>Public or dummy plans only.</strong> The plan text is sent to the Google Gemini API, which is outside MyGovUC. Do not
+          <strong>Public or dummy plans only.</strong> The plan text is sent to the Anthropic Claude API, which is outside MyGovUC. Do not
           paste confidential or unpublished plans.
         </span>
       </div>

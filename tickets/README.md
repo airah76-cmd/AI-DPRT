@@ -23,6 +23,7 @@
 | [09](09-actions-csv.md) | Action register + CSV export | 7 | 05, 07 |
 | [10](10-quality-check.md) | Quality-check script | 8 | 02, 07 |
 | [11](11-plan-detail-gaps.md) | Plan detail: edit details, full text | 3 | 04, 05 |
+| [13](13-claude-review.md) | AI review with Claude instead of Gemini | 4 | 07 (replaces its merge) |
 | [12](12-frontend-finish.md) | Frontend finish + README | 8 | 04, 05, 07, 08, 09, 11 |
 
 **Order**
@@ -43,14 +44,15 @@
 | Use the Neon **WebSocket Pool** driver (the HTTP driver cannot run transactions) | **Decided: yes** | 01 |
 | Weight of a dimension where every item is N/A | Decided: "not scored", weight not spread | 03 |
 | Turn on Vercel Deployment Protection for the pilot URL | **Decided: yes**, Vercel Authentication for All Deployments, applied 3 Dec 2026 | 07 |
+| AI engine: Claude instead of Gemini | **Decided: yes** (3 Dec 2026) | 13 |
 | Language of the CSV export | **Decided: English headings**, contents as written (3 Dec 2026) | 09 |
 
 ## Inputs the plan owner provides
 
 - `seed/pelan-pengurusan-bencana.pdf`: the public Seberang Perai plan (ticket 02)
 - A Neon account and project (ticket 01)
-- A Gemini API key and model name (ticket 06)
+- An Anthropic API key (ticket 13; replaces the Gemini key of ticket 06)
 
 ## New libraries these tickets add
 
-`drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `zod`, `@google/genai`, `vitest`, `pdfjs-dist` (seed script only), `tsx` (to run scripts). All are in ARCHITECTURE.md §2 except `tsx`, which ticket 02 explains before adding it (BRIEF.md §9.3). Ticket 01 also adds `@types/node` (dev only: type definitions for `process.env`, no runtime code).
+`drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `zod`, `@google/genai` (no longer used since ticket 13, which adds `@anthropic-ai/sdk`), `vitest`, `pdfjs-dist` (seed script only), `tsx` (to run scripts). All are in ARCHITECTURE.md §2 except `tsx`, which ticket 02 explains before adding it (BRIEF.md §9.3). Ticket 01 also adds `@types/node` (dev only: type definitions for `process.env`, no runtime code).

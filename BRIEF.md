@@ -1,7 +1,7 @@
 # AI-DPRT — MVP Brief
 
 **AI-Assisted Review of Local Authority Disaster Preparedness Plans: a pilot toolkit for PBTs**
-Owner: Nooraidah Abdullah · Built with Claude Code · AI engine at runtime: Google Gemini
+Owner: Nooraidah Abdullah · Built with Claude Code · AI engine at runtime: Anthropic Claude (changed from Google Gemini by the plan owner, 3 Dec 2026, ticket 13)
 
 ---
 
@@ -33,7 +33,7 @@ Owner: Nooraidah Abdullah · Built with Claude Code · AI engine at runtime: Goo
 
 ## 1. Core hypothesis
 
-PBT officers can paste a flood preparedness plan, get a Gemini-drafted review against the AI-DPRT rubric with evidence and page references, **verify or correct every finding**, and turn the gaps into a tracked action register, all in one place.
+PBT officers can paste a flood preparedness plan, get a Claude-drafted review against the AI-DPRT rubric with evidence and page references, **verify or correct every finding**, and turn the gaps into a tracked action register, all in one place.
 
 Guiding rule: **the AI drafts, the officer decides.**
 
@@ -41,7 +41,7 @@ Guiding rule: **the AI drafts, the officer decides.**
 
 1. Officer creates a plan record (PBT name, plan title, year) and lists any annexes or SOPs that were not provided.
 2. Officer pastes the plan text, with page markers like `[p.12]`.
-3. App sends the text, the rubric and the review instructions to Gemini (server-side only) and receives a structured draft: for each sub-criterion a score from 0 to 4 (or N/A), a quote of 25 words or fewer in the original language, the section and page, and a short note.
+3. App sends the text, the rubric and the review instructions to Claude (server-side only) and receives a structured draft: for each sub-criterion a score from 0 to 4 (or N/A), a quote of 25 words or fewer in the original language, the section and page, and a short note.
 4. Officer reviews each sub-criterion: accept, or edit the score or note. Every change is logged.
 5. App calculates the dimension points, overall score, rating and critical gaps (in code, not by the AI).
 6. App drafts up to 10 actions for items scored 0–2, critical gaps first. Officer confirms each action: owner, deadline, resources, indicator, status (Not started / In progress / Done).
@@ -54,7 +54,7 @@ Guiding rule: **the AI drafts, the officer decides.**
 - PDF upload or OCR in the app (paste text only; the seed plan is converted once by a script)
 - Login, user roles, multiple organisations
 - Hazards other than floods
-- Malay-language interface (Gemini notes may follow the plan's language)
+- Malay-language interface (Claude notes may follow the plan's language)
 - Dashboards comparing PBTs
 - Automatic acceptance of AI scores (every score needs an officer action)
 - Email notifications and reminders
@@ -65,7 +65,7 @@ Guiding rule: **the AI drafts, the officer decides.**
 - Live on a Vercel URL, and every push to `main` deploys automatically
 - Code in a GitHub repository with small, clearly described commits
 - The Seberang Perai plan (2018, main text, 17 pages) loaded as seed data, and the happy path works end to end on it
-- Gemini API key stored only in Vercel environment variables, never in GitHub
+- Claude API key stored only in Vercel environment variables, never in GitHub
 - **Quality checks on the seed plan** (same as the Gem test):
   - At least 9 of 10 sampled quotes and page numbers are exactly right
   - Running the review twice changes few or no scores (record how many)
@@ -81,7 +81,7 @@ Guiding rule: **the AI drafts, the officer decides.**
 | App framework | TanStack Start | Pages and server code in one project |
 | Language | TypeScript | Type checks catch mistakes; AI tools know it well |
 | Builder | Claude Code | Writes the code; I supervise and review |
-| Runtime AI | Google Gemini API (`@google/genai`) | Matches the Gemini Gem used in the MyGovUC pilot |
+| Runtime AI | Anthropic Claude API (`@anthropic-ai/sdk`) | Chosen by the plan owner in place of Gemini (ticket 13). Results may differ from the MyGovUC Gem |
 | Code history | Git + GitHub | Version control and rollback |
 | Hosting | Vercel | Simple deploys from GitHub |
 | Database | PostgreSQL on Neon | Standard SQL; branching for safe changes |
@@ -178,22 +178,22 @@ Kept in code as `src/rubric.ts`, with a version number saved on each review so s
 ### Test reference
 The earlier manual test of the Seberang Perai plan (main text only, 26-item rubric) scored **28/100, Initial**. The Gem may score slightly higher on 3.2, 3.3 and 4.x because of the linked-responsibility rule. Use this as a sense check, not an exact target.
 
-## 8. Gemini rules
+## 8. Claude rules
 
-- Call Gemini **only from server code**; the API key is never sent to the browser.
-- Model name set by environment variable `GEMINI_MODEL`, not hard-coded.
+- Call Claude **only from server code**; the API key is never sent to the browser.
+- Model name set by environment variable `CLAUDE_MODEL`, not hard-coded.
 - **Reuse the Gem instructions** (Appendix A) as the system prompt, saved in `src/prompts/review-v1.md`, with two changes:
   1. The rubric list comes from `src/rubric.ts`, so the prompt and the code always match.
   2. The output format is **JSON** matching a fixed schema (documents reviewed, missing documents, policy reference, and per sub-criterion: id, score or null for N/A, quote, location, linked_agency, note, plus draft actions). The AI does **not** calculate totals or ratings.
 - Reject and retry once if the JSON does not match the schema.
-- Use low temperature for consistency ("the same documents must always receive the same scores").
+- Claude Opus 5.5 takes no temperature setting. Consistency rests on the prompt, the fixed reply format and the repeat-run check ("the same documents must always receive the same scores").
 - Prompt version is saved with each review.
-- Data rule: the Gemini API is outside MyGovUC, so send only **public or dummy** plan text.
+- Data rule: the Claude API is outside MyGovUC, so send only **public or dummy** plan text.
 
 ## 9. Rules for Claude Code
 
 1. Build in small steps; commit after each working step with a clear message.
-2. Never commit secrets. Use `.env.example` with placeholder names only (`DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`).
+2. Never commit secrets. Use `.env.example` with placeholder names only (`DATABASE_URL`, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`).
 3. Explain any new library before adding it; prefer boring, widely used tools.
 4. Do not delete files or data without asking first.
 5. Keep the officer in control: no feature may skip officer review of AI scores.
@@ -204,7 +204,7 @@ The earlier manual test of the Seberang Perai plan (main text only, 26-item rubr
 1. Project setup, GitHub repo, Vercel deploy of a "hello" page
 2. Neon database + Drizzle tables + seed script that converts `seed/pelan-pengurusan-bencana.pdf` to text with `[p.N]` page markers and loads it as a plan
 3. Rubric file + scoring calculation (with tests) + manual scoring screen (works without AI)
-4. Gemini review: server function, prompt file, JSON schema, save draft scores
+4. AI review: server function, prompt file, JSON schema, save draft scores
 5. Officer verify/edit screen + audit log
 6. Result summary: score, rating, cap rule, critical gaps, missing documents, policy reference
 7. Action register + CSV export

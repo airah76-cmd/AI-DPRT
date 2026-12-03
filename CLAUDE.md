@@ -20,5 +20,5 @@ Roles: **builder** = the main Claude Code session (Opus). **Reviewer** = the `co
 
 ## Other rules
 - Database changes: `drizzle-kit generate`, commit the SQL, apply to the Neon `dev` branch first. Never `drizzle-kit push`.
-- Run Gemini only on public or dummy plan text.
+- Run the AI review (Claude) only on public or dummy plan text.
 - Commit messages end with the attribution lines the session asks for.

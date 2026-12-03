@@ -3,7 +3,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { GeminiReviewError, reviewPlanWithGemini } from '../ai/gemini'
+import { AiReviewError, reviewPlanWithClaude } from '../ai/claude'
 import { REVIEW_V1_SYSTEM_PROMPT } from '../ai/review-prompt'
 import { withDb } from '../db/client.ts'
 import { plans } from '../db/schema.ts'
@@ -33,11 +33,11 @@ export const runAiReview = createServerFn({ method: 'POST' })
     try {
       const [plan] = await withDb((db) => db.select({ id: plans.id, planText: plans.planText }).from(plans).where(eq(plans.id, data.planId)))
       if (!plan) return gone
-      // No database connection is held open while Gemini works.
-      const result = await reviewPlanWithGemini(plan.planText, REVIEW_V1_SYSTEM_PROMPT)
+      // No database connection is held open while Claude works.
+      const result = await reviewPlanWithClaude(plan.planText, REVIEW_V1_SYSTEM_PROMPT)
       return { ok: true, reviewId: await withDb((db) => saveAiReviewIn(db, plan, result)) }
     } catch (e) {
-      if (e instanceof GeminiReviewError) return { ok: false, error: e.message }
+      if (e instanceof AiReviewError) return { ok: false, error: e.message }
       console.error('runAiReview failed:', e instanceof Error ? e.message.split('\n')[0].slice(0, 300) : 'unknown error')
       return { ok: false, error: 'Something went wrong and the review was not saved. Please try again.' }
     }

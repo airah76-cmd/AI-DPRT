@@ -1,9 +1,9 @@
 // Ticket 07 check: saves the test fixture reply as an AI review in the database
-// in .env (Neon dev branch) and checks what was written. No Gemini call. Run with
+// in .env (Neon dev branch) and checks what was written. No AI call. Run with
 // `npm run db:check-ai-review`. One transaction, rolled back at the end.
 import { readFileSync } from 'node:fs'
 import { asc, eq } from 'drizzle-orm'
-import { generateReview } from '../src/ai/gemini.ts'
+import { generateReview } from '../src/ai/claude.ts'
 import { withDb, type Db } from '../src/db/client.ts'
 import { actions, auditLog, criterionScores, plans, reviews } from '../src/db/schema.ts'
 import { getReviewIn, saveAiReviewIn } from '../src/server/review-store.ts'
@@ -18,7 +18,7 @@ function check(ok: boolean, what: string) {
 async function main() {
   const planText = readFileSync('seed/seberang-perai.txt', 'utf8')
   const reply = readFileSync('src/ai/fixtures/valid-reply.json', 'utf8')
-  const result = await generateReview({ planText, systemPrompt: 'x', model: 'fake-model', callModel: async () => reply })
+  const result = await generateReview({ planText, systemPrompt: 'x', model: 'fake-model', callModel: async () => ({ text: reply, model: 'fake-model' }) })
   await withDb(async (outer) => {
     try {
       await outer.transaction(async (tx) => {

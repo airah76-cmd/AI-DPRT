@@ -68,7 +68,7 @@ export const reviews = pgTable(
     aiPolicyReference: text('ai_policy_reference'),
     policyReferenceLocation: text('policy_reference_location'),
     policyConfirmed: boolean('policy_confirmed').notNull().default(false),
-    // The validated Gemini JSON, kept for traceability. null for a manual review.
+    // The validated AI JSON, kept for traceability. null for a manual review.
     rawAiResponse: jsonb('raw_ai_response'),
     createdAt: createdAt(),
   },

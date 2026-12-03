@@ -1,5 +1,5 @@
 // AI-DPRT rubric — single source of truth (BRIEF.md section 7).
-// Used to build the Gemini prompt, check AI output and draw the screens.
+// Used to build the AI prompt, check AI output and draw the screens.
 export const RUBRIC_VERSION = 'v2.8'
 
 export type SubCriterion = {

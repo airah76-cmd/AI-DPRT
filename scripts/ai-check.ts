@@ -1,10 +1,10 @@
-// Ticket 06 check: sends the public seed plan to Gemini once and prints the
+// Ticket 06 check: sends the public seed plan to Claude once and prints the
 // checked draft, with flags and quote-check results. Writes nothing to the
-// database. Run with `npm run ai:check`. Uses GEMINI_API_KEY and GEMINI_MODEL
+// database. Run with `npm run ai:check`. Uses ANTHROPIC_API_KEY and CLAUDE_MODEL
 // from .env. Data rule (BRIEF.md section 8): only public or dummy plan text.
 import { readFileSync } from 'node:fs'
 import { buildSystemPrompt } from '../src/ai/build-prompt.ts'
-import { reviewPlanWithGemini, GeminiReviewError } from '../src/ai/gemini.ts'
+import { reviewPlanWithClaude, AiReviewError } from '../src/ai/claude.ts'
 import { checkQuote, splitPages } from '../src/ai/quote-check.ts'
 import { PROMPT_VERSION } from '../src/prompts/review-schema.ts'
 
@@ -15,10 +15,10 @@ async function main() {
   const planText = readFileSync(PLAN_FILE, 'utf8')
   const pages = splitPages(planText)
   console.log(`Plan: ${PLAN_FILE} (${pages.length} pages) · prompt ${PROMPT_VERSION}`)
-  console.log('Calling Gemini…')
+  console.log('Calling Claude…')
 
   const started = Date.now()
-  const { review, model, attempts } = await reviewPlanWithGemini(planText, buildSystemPrompt(template))
+  const { review, model, attempts } = await reviewPlanWithClaude(planText, buildSystemPrompt(template))
   console.log(`Model ${model} · ${attempts} attempt(s) · ${((Date.now() - started) / 1000).toFixed(1)} s\n`)
 
   console.log('Documents reviewed:', JSON.stringify(review.documents_reviewed))
@@ -50,6 +50,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(e instanceof GeminiReviewError ? `FAILED: ${e.message}` : e)
+  console.error(e instanceof AiReviewError ? `FAILED: ${e.message}` : e)
   process.exit(1)
 })

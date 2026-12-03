@@ -1,4 +1,4 @@
-// Ticket 06: review-v1.md + rubric.ts -> the system prompt sent to Gemini.
+// Ticket 06: review-v1.md + rubric.ts -> the system prompt sent to the AI.
 // The template is passed in rather than imported here, so this file also runs
 // under plain Node (scripts/ai-check.ts reads the .md file from disk). The app
 // gets the template from src/ai/review-prompt.ts.

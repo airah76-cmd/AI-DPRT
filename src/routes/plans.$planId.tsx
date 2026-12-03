@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
+import { Link, createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router'
 import { createManualReview, runAiReview } from '../server/reviews'
 import { PlanError, PlanNotFound } from '../components/plan-pages'
 import { Icon, PageLoading, Pill } from '../components/ui'
@@ -116,8 +116,8 @@ function StartReview({ planId, pageCount }: { planId: string; pageCount: number 
         {running && (
           <div className="run-status">
             <div className="row between run-status-head">
-              <span>Gemini is reading {pageCount ? `${pageCount} pages` : 'the plan'}…</span>
-              <span>about 30–60 s</span>
+              <span>Claude is reading {pageCount ? `${pageCount} pages` : 'the plan'}…</span>
+              <span>about 1–4 minutes</span>
             </div>
             <div className="progress-bar running" aria-hidden="true">
               <div />

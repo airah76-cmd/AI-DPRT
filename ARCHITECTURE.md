@@ -24,7 +24,7 @@ flowchart LR
     end
 
     Neon[("Neon PostgreSQL<br/>plans · reviews · criterion_scores<br/>actions · audit_log")]
-    Gemini["Google Gemini API<br/>(model from GEMINI_MODEL)"]
+    Claude["Anthropic Claude API<br/>(model from CLAUDE_MODEL)"]
     GitHub["GitHub repo<br/>(main branch)"]
 
     Officer <--> UI
@@ -33,7 +33,7 @@ flowchart LR
     SF --> Rubric
     SF --> Prompt
     SF <-->|Drizzle ORM| Neon
-    SF -->|plan text + rubric + prompt<br/>public/dummy text only| Gemini
+    SF -->|plan text + rubric + prompt<br/>public/dummy text only| Claude
     GitHub -->|push to main = auto deploy| Vercel
 ```
 
@@ -41,9 +41,9 @@ flowchart LR
 
 | Boundary | Rule |
 |---|---|
-| Browser ↔ server | The browser never sees `GEMINI_API_KEY` or `DATABASE_URL`. All DB and AI calls are server functions. |
-| App ↔ Gemini | Only **public or dummy** plan text leaves the app (Gemini is outside MyGovUC). |
-| AI ↔ maths | Gemini returns per-item scores and evidence only. **Totals, ratings, critical gaps and the cap rule are computed in code** (`scoring.ts`). |
+| Browser ↔ server | The browser never sees `ANTHROPIC_API_KEY` or `DATABASE_URL`. All DB and AI calls are server functions. |
+| App ↔ Claude | Only **public or dummy** plan text leaves the app (Claude is outside MyGovUC). |
+| AI ↔ maths | Claude returns per-item scores and evidence only. **Totals, ratings, critical gaps and the cap rule are computed in code** (`scoring.ts`). |
 | AI ↔ final result | AI scores are stored as `ai_*` fields. Only officer-confirmed `final_*` values feed the result. Nothing is auto-accepted. |
 
 ---
@@ -56,9 +56,9 @@ flowchart LR
 | Language | **TypeScript** (strict) | Shared types between UI, server and DB. |
 | Database | **PostgreSQL on Neon** | Serverless Postgres; use a Neon branch for risky schema changes. |
 | DB access | **Drizzle ORM** 0.45 + `drizzle-kit` 0.31 migrations | Neon **WebSocket `Pool`** driver (`@neondatabase/serverless` 1.x via `drizzle-orm/neon-serverless`), opened and closed per request by `withDb()` in `src/db/client.ts`, as Neon's docs recommend for serverless functions. Not the HTTP driver: it cannot run the interactive transactions that `logChange()` needs. Node.js 22+ has a built-in `WebSocket`, so no `ws` package. Confirmed against the Neon and Drizzle docs at ticket 01 (Dec 2026). |
-| Runtime AI | **Google Gemini** via `@google/genai` | Structured JSON output, low temperature. |
-| Validation | **Zod** | One schema validates Gemini output *and* form input. |
-| Tests | **Vitest** | Mainly for `scoring.ts` and the Gemini response parser. |
+| Runtime AI | **Anthropic Claude** via `@anthropic-ai/sdk` (the official library; ticket 13 replaced Gemini) | Structured JSON output. Claude Opus 5.5 has no temperature setting. |
+| Validation | **Zod** | One schema validates AI output *and* form input. |
+| Tests | **Vitest** | Mainly for `scoring.ts` and the AI response parser. |
 | Node types | `@types/node` (dev only) | Type definitions so TypeScript knows `process.env` in server code and scripts. No runtime code. |
 | Seed tooling | Node script + a PDF text extractor (e.g. `pdfjs-dist`) | Runs **locally once**; never part of the deployed app. |
 | Hosting / CI | **GitHub → Vercel** | Every push to `main` deploys. Secrets live only in Vercel env vars. |
@@ -74,7 +74,7 @@ ai-dprt/
 ├── BRIEF.md
 ├── ARCHITECTURE.md
 ├── README.md                     # run locally + why each tool (step 8)
-├── .env.example                  # DATABASE_URL, GEMINI_API_KEY, GEMINI_MODEL (placeholders only)
+├── .env.example                  # DATABASE_URL, ANTHROPIC_API_KEY, CLAUDE_MODEL (placeholders only)
 ├── drizzle.config.ts
 ├── seed/
 │   ├── pelan-pengurusan-bencana.pdf   # public Seberang Perai plan, 2018
@@ -96,13 +96,13 @@ ai-dprt/
     │   ├── client.ts             # withDb(): Neon Pool + Drizzle per request (server only)
     │   └── types-check.ts        # compile-time check that schema.ts lines up with data/types.ts
     ├── ai/
-    │   ├── gemini.ts             # client, model from env, temperature, retry-once
+    │   ├── claude.ts             # client, model from env, time limit, retry-once
     │   ├── build-prompt.ts       # review-v1.md + rubric.ts → system prompt
-    │   ├── parse-review.ts       # Zod validation of Gemini JSON + per-item flags
+    │   ├── parse-review.ts       # Zod validation of the AI JSON + per-item flags
     │   └── quote-check.ts        # finds each quote in plan_text, checks the cited page
     ├── prompts/
     │   ├── review-v1.md          # Gem v2.8 instructions, adapted (section 7)
-    │   └── review-schema.ts      # Zod schema + JSON schema sent to Gemini
+    │   └── review-schema.ts      # Zod schema + JSON schema sent to Claude
     ├── server/                   # server functions (createServerFn)
     │   ├── plans.ts
     │   ├── reviews.ts
@@ -137,7 +137,7 @@ sequenceDiagram
     participant UI as Browser UI
     participant S as Server functions
     participant DB as Neon (Drizzle)
-    participant G as Gemini
+    participant G as Claude
 
     O->>UI: 1. Create plan (PBT, title, year, missing docs)
     O->>UI: 2. Paste plan text with [p.N] markers
@@ -147,7 +147,7 @@ sequenceDiagram
     O->>UI: 3. Run AI review
     UI->>S: runAiReview(planId)
     S->>S: buildPrompt(review-v1.md + rubric.ts)
-    S->>G: system prompt + plan text, JSON schema, low temperature
+    S->>G: system prompt + plan text, JSON schema, no temperature setting
     G-->>S: JSON draft
     S->>S: Zod validate (retry once if invalid)
     S->>DB: INSERT reviews (rubric_version, prompt_version, model_name)<br/>INSERT 28 criterion_scores (status = pending)<br/>INSERT draft actions (status = draft)
@@ -217,7 +217,7 @@ erDiagram
 | **(+t)** kind | enum `ai · manual` | `manual` = "Score manually", no AI draft |
 | rubric_version | text | e.g. `v2.8` |
 | prompt_version | text null | e.g. `review-v1`; null for a manual review |
-| model_name | text null | Value of `GEMINI_MODEL` at run time; null for a manual review |
+| model_name | text null | The model that wrote the draft: `CLAUDE_MODEL`, or the fallback model if Claude declined; null for a manual review |
 | overall_score | numeric(5,2) null | Calculated in code from final scores |
 | rating | text null | Strong / Established / Developing / Initial |
 | **(+)** documents_reviewed | jsonb | From the AI output |
@@ -316,22 +316,22 @@ export const DIMENSIONS: Dimension[] = [ /* 6 dimensions, 28 items, CG1–CG8 */
 
 ---
 
-## 7. Gemini integration
+## 7. Claude integration
 
 ```
 review-v1.md  ──┐
 rubric.ts ──────┼─► build-prompt.ts ─► system prompt
                 │
 plan_text ──────┴─────────────────────► user content
-review-schema.ts ─► responseSchema (JSON) ─► Gemini ─► parse-review.ts (Zod)
+review-schema.ts ─► responseSchema (JSON) ─► Claude ─► parse-review.ts (Zod)
                                                           │ invalid → retry once → error shown to the officer
                                                           ▼ valid
                                                     save as AI draft
 ```
 
 - **Server only.** `src/ai/*` is imported only by server functions.
-- **Model:** `process.env.GEMINI_MODEL`, never hard-coded. Stored on each review.
-- **Settings:** temperature 0 (or close to it), `responseMimeType: "application/json"` plus a response schema.
+- **Model:** `process.env.CLAUDE_MODEL`, never hard-coded. Stored on each review.
+- **Settings:** medium effort, up to 20,000 tokens, and `output_config.format` with the JSON schema. Not streamed. If Claude's safety checks decline a plan, the model Anthropic recommends is tried (`fallbacks: "default"`, a beta feature) and its name is saved.
 - **Prompt:** `review-v1.md` = Gem v2.8 instructions with STEP 4/5 filled from `rubric.ts` and OUTPUT FORMAT replaced by the schema. Change the prompt → new file (`review-v2.md`) and new `PROMPT_VERSION`.
 - **Output schema (in summary):**
   ```ts
@@ -346,7 +346,7 @@ review-schema.ts ─► responseSchema (JSON) ─► Gemini ─► parse-review.
   No totals, ratings or gap flags: the code calculates those.
 - **Checks after parsing:** all 28 ids present with no extras; quotes no longer than 25 words; score ≥ 1 requires a quote and location. Failing items are kept but **marked for officer attention**, not quietly fixed.
 - **Quote check (cheap, worth doing):** search for each `ai_quote` in `plan_text`, and check that the cited `[p.N]` is the page it appears on. Show "quote not found" or "page mismatch" badges on the verify screen. This also feeds the step 8 quality check.
-- **Timeouts:** a 17-page plan should fit in one call. Set the Vercel function `maxDuration` high enough (for example 60 s) and show a progress state in the UI.
+- **Timeouts:** 270 s for the whole review, both tries together, inside the Vercel `maxDuration` of 300 s. The screen shows a running state.
 
 ---
 
@@ -370,7 +370,7 @@ The root layout shows the **disclaimer banner** on every page.
 ## 9. Security and data handling
 
 - Secrets live only in Vercel environment variables (and a local `.env` that git ignores). The repo contains only `.env.example`.
-- Only public or dummy plans are used, because Gemini is outside MyGovUC. The plan creation form shows this reminder.
+- Only public or dummy plans are used, because Claude is outside MyGovUC. The plan creation form shows this reminder.
 - There is no login in v1. The deployed URLs sit behind Vercel Deployment Protection (Vercel Authentication, All Deployments), so only people given access or a Shareable Link can open them (section 13, question 3).
 - No PDF upload in the app (out of scope), which also removes a whole class of upload risks.
 
@@ -397,7 +397,7 @@ Migrations: `npm run db:generate` (`drizzle-kit generate`), commit the SQL in `d
 | 1. Setup + hello deploy | TanStack Start skeleton, `__root.tsx` with disclaimer, GitHub, Vercel |
 | 2. DB + seed | `db/schema.ts`, migrations, `scripts/pdf-to-text.ts`, `scripts/seed.ts` |
 | 3. Rubric + scoring + manual screen | `rubric.ts`, `scoring.ts` + tests, `createManualReview`, verify screen in manual mode |
-| 4. Gemini review | `ai/*`, `prompts/*`, `runAiReview` |
+| 4. AI review | `ai/*`, `prompts/*`, `runAiReview` |
 | 5. Verify/edit + audit | Accept/edit on the verify screen, `audit.ts` |
 | 6. Result summary | Result page, `ScoreWorking` |
 | 7. Actions + CSV | Actions page, `export.ts` |

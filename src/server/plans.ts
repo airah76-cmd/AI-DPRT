@@ -59,7 +59,7 @@ export type PlanDetail = {
   reviews: ReviewSummary[]
   /** AI scores that differ between the two latest AI runs; null with fewer than two AI runs. */
   repeatRunDiff: number | null
-  /** GEMINI_MODEL on the server; null when it is not set. */
+  /** CLAUDE_MODEL on the server; null when it is not set. */
   aiModel: string | null
   promptVersion: string
 }
@@ -190,7 +190,7 @@ export const getPlan = createServerFn({ method: 'GET' })
       )
       const aiRuns = reviewRows.filter((r) => r.kind === 'ai')
       return {
-        aiModel: process.env.GEMINI_MODEL?.trim() || null,
+        aiModel: process.env.CLAUDE_MODEL?.trim() || null,
         promptVersion: PROMPT_VERSION,
         plan: {
           id: plan.id,
