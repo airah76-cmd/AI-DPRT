@@ -26,13 +26,13 @@ The officer confirms, edits, adds or discards actions so the register matches th
 - Export buttons here and on Result download real files
 
 ## Done when
-- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/09-review.md`
-- [ ] Confirm, edit, add and discard survive a reload and are in `audit_log`
-- [ ] Discarded actions are still in the database with `discarded = true`
-- [ ] Every item with a final score of 0–2 is covered by an action, or listed as uncovered
-- [ ] An 11th action is refused
+- [x] Code review (Sonnet) is **CLEAN**, recorded in `reviews/09-review.md`
+- [x] Confirm, edit, add and discard survive a reload and are in `audit_log`
+- [x] Discarded actions are still in the database with `discarded = true`
+- [x] Every item with a final score of 0–2 is covered by an action, or listed as uncovered
+- [x] An 11th action is refused
 - [ ] Both CSVs open correctly in Excel, including Malay characters
-- [ ] Screen still matches its mockup
+- [x] Screen still matches its mockup
 
 ## How to test
 1. After an AI review, open the action register. Draft actions should be listed, critical gaps first.
