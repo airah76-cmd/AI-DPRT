@@ -2,7 +2,7 @@
 // network, so they can be unit-tested (quality-rules.test.ts).
 import { checkQuote, citedPages, type Page } from '../src/ai/quote-check.ts'
 
-/** The Neon compute endpoint of the `dev` branch (ARCHITECTURE.md section 10). Not a secret. */
+/** The Neon compute endpoint of the `dev` branch. Not a secret. If Neon gives dev a new endpoint, update it here. */
 export const DEV_ENDPOINT = 'ep-divine-block-bisetiz3'
 
 /** True only when the connection string points at the dev branch. Anything else is refused. */
