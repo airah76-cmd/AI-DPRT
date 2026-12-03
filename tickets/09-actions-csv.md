@@ -31,7 +31,7 @@ The officer confirms, edits, adds or discards actions so the register matches th
 - [x] Discarded actions are still in the database with `discarded = true`
 - [x] Every item with a final score of 0–2 is covered by an action, or listed as uncovered
 - [x] An 11th action is refused
-- [ ] Both CSVs open correctly in Excel, including Malay characters
+- [x] Both CSVs open correctly in Excel, including Malay characters
 - [x] Screen still matches its mockup
 
 ## How to test
