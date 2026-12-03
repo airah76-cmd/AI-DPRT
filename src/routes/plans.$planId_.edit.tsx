@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router'
 import { PlanForm } from '../components/PlanForm'
 import { PlanError, PlanNotFound } from '../components/plan-pages'
-import { PageLoading } from '../components/states'
-import { Icon } from '../components/ui'
+import { Notice, PageLoading } from '../components/states'
 import { planChanges } from '../lib/plan-changes'
 import { getPlan, updatePlan } from '../server/plans'
 
@@ -50,16 +49,13 @@ function EditPlan({ plan, reviewCount }: { plan: Plan; reviewCount: number }) {
         <p className="lead">Every change is recorded in the audit log.</p>
       </div>
       {reviewCount > 0 && (
-        <div role="note" className="banner warn">
-          <Icon.warn />
-          <span>
+        <Notice tone="warn">
             <strong>
               This plan already has {reviewCount} {reviewCount === 1 ? 'review' : 'reviews'}.
             </strong>{' '}
             Existing scores, quotes and notes will not change. The PBT name, title, year and documents not provided will update on the
             review screens. If you change the plan text, quotes and page numbers in existing reviews may no longer match it.
-          </span>
-        </div>
+        </Notice>
       )}
       <PlanForm
         initial={initial}

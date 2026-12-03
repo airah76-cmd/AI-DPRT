@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { ReviewNotFound } from '../components/plan-pages'
-import { PageLoadError, PageLoading } from '../components/states'
+import { Field, focusFirstInvalid } from '../components/Field'
+import { BusyButton, LiveStatus, Notice, PageLoadError, PageLoading, SaveError } from '../components/states'
 import { Icon, Pill, ProgressBar, ScoreChip } from '../components/ui'
 import { DIMENSIONS, findItem } from '../rubric'
 import type { Score } from '../scoring'
@@ -48,6 +49,8 @@ function VerifyScreen({ detail }: { detail: ReviewDetail }) {
   })
   const [filter, setFilter] = useState<Filter>('all')
   const [editing, setEditing] = useState<string | null>(null)
+  const [said, setSaid] = useState('')
+  const dimHeading = useRef<HTMLHeadingElement>(null)
 
   const p = progressOf(scores)
   const dim = DIMENSIONS.find((d) => d.id === dimId) ?? DIMENSIONS[0]
@@ -67,7 +70,8 @@ function VerifyScreen({ detail }: { detail: ReviewDetail }) {
       const result = await run()
       if (!result.ok) return result.error
       setScores((all) => all.map((s) => (s.criterionId === result.score.criterionId ? result.score : s)))
-      setEditing(null)
+      setEditing((open) => (open === result.score.criterionId ? null : open))
+      setSaid(`${result.score.criterionId} saved as ${scoreLabel(finalOf(result.score))}.`)
       return null
     } catch {
       return 'Could not save. Check your connection and try again.'
@@ -78,15 +82,21 @@ function VerifyScreen({ detail }: { detail: ReviewDetail }) {
     setDimId(id)
     setEditing(null)
   }
+  /** From the buttons under the cards: start reading the next dimension at its top. */
+  const step = (id: number) => {
+    goTo(id)
+    dimHeading.current?.focus()
+    dimHeading.current?.scrollIntoView({ block: 'start' })
+  }
 
   return (
-    <main className="page">
+    <main className="page" style={{ gap: 20 }}>
       <nav aria-label="Breadcrumb" className="crumbs">
         <Link to="/">Plans</Link> /{' '}
         <Link to="/plans/$planId" params={{ planId: plan.id }}>
           {plan.pbtName} {plan.year}
         </Link>{' '}
-        / Verify
+        / Review #{review.number} / Verify
       </nav>
 
       <div className="page-head">
@@ -109,16 +119,15 @@ function VerifyScreen({ detail }: { detail: ReviewDetail }) {
             {p.done} of {p.total} verified
           </strong>
           <span style={{ color: 'var(--muted)' }}>
-            {p.complete ? 'Review complete' : `${p.total - p.done} pending · the review is complete when all ${p.total} are verified`}
+            {p.complete ? 'Review complete' : `${p.total - p.done} pending · review is complete when all ${p.total} are verified`}
           </span>
         </div>
         <ProgressBar value={p.done} total={p.total} />
+        <LiveStatus>{said && `${said} ${p.done} of ${p.total} verified.`}</LiveStatus>
       </section>
 
       {(missingDocuments.length > 0 || review.policyReference) && (
-        <div role="note" className="banner warn">
-          <Icon.warn />
-          <span>
+        <Notice tone="warn">
             {missingDocuments.length > 0 && (
               <>
                 <strong>Missing documents:</strong> {missingDocuments.join(', ')} are referred to but not provided. Scores may be understated.{' '}
@@ -130,8 +139,7 @@ function VerifyScreen({ detail }: { detail: ReviewDetail }) {
                 {review.policyConfirmed ? ' (confirmed).' : ' — confirm it on the result page.'}
               </>
             )}
-          </span>
-        </div>
+        </Notice>
       )}
 
       <div className="split">
@@ -159,7 +167,7 @@ function VerifyScreen({ detail }: { detail: ReviewDetail }) {
 
         <div className="main">
           <div className="row between">
-            <h2 style={{ fontSize: 20, fontWeight: 700 }}>
+            <h2 ref={dimHeading} tabIndex={-1} style={{ fontSize: 20, fontWeight: 700 }}>
               {dim.id}. {dim.title} <span style={{ fontWeight: 500, color: 'var(--muted)', fontSize: 15 }}>· weight {dim.weight}%</span>
             </h2>
             <div role="group" aria-label="Filter" className="filters">
@@ -171,7 +179,7 @@ function VerifyScreen({ detail }: { detail: ReviewDetail }) {
             </div>
           </div>
 
-          {visible.length === 0 && <p className="hint">Nothing to show for this filter in this dimension.</p>}
+          {visible.length === 0 && <p role="status" className="hint">Nothing to show for this filter in this dimension.</p>}
 
           {visible.map((s) => (
             <CriterionCard
@@ -188,14 +196,14 @@ function VerifyScreen({ detail }: { detail: ReviewDetail }) {
 
           <div className="row between">
             {prev ? (
-              <button type="button" className="btn" onClick={() => goTo(prev.id)}>
+              <button type="button" className="btn" onClick={() => step(prev.id)}>
                 ← {prev.id}. {prev.shortTitle}
               </button>
             ) : (
               <span />
             )}
             {next ? (
-              <button type="button" className="btn primary" onClick={() => goTo(next.id)}>
+              <button type="button" className="btn primary" onClick={() => step(next.id)}>
                 {next.id}. {next.shortTitle} →
               </button>
             ) : (
@@ -234,6 +242,18 @@ function CriterionCard({
   const flags = flagReasons(s)
   const [accepting, setAccepting] = useState(false)
   const [acceptError, setAcceptError] = useState('')
+  const cardRef = useRef<HTMLElement>(null)
+  // The card's buttons change after Accept, Edit, Save and Cancel. The keyboard
+  // follows, but only when it was in this card.
+  const shown = `${isEditing}/${s.status}`
+  const before = useRef(shown)
+  useEffect(() => {
+    if (before.current === shown) return
+    before.current = shown
+    const active = document.activeElement
+    if (active && active !== document.body && !cardRef.current?.contains(active)) return
+    cardRef.current?.querySelector<HTMLElement>(isEditing ? 'input:checked, input' : '[data-card-action]')?.focus()
+  }, [shown, isEditing])
 
   async function accept() {
     setAccepting(true)
@@ -244,7 +264,7 @@ function CriterionCard({
   }
 
   return (
-    <article className={cls} style={{ padding: 20, gap: 12 }} aria-labelledby={headingId} aria-busy={accepting}>
+    <article ref={cardRef} className={cls} style={{ padding: 20, gap: 12 }} aria-labelledby={headingId} aria-busy={accepting}>
       <div className="row between" style={{ alignItems: 'flex-start' }}>
         <div className="stack tight" style={{ minWidth: 0, gap: 6 }}>
           <div className="row" style={{ gap: 8 }}>
@@ -300,25 +320,20 @@ function CriterionCard({
       ) : s.status === 'pending' ? (
         <div className="card-actions" style={{ flexWrap: 'wrap' }}>
           {manual ? (
-            <button type="button" className="btn primary" onClick={onEdit}>
+            <button type="button" className="btn primary" data-card-action onClick={onEdit}>
               Enter score and note
             </button>
           ) : (
             <>
-              <button type="button" className="btn primary" onClick={accept} disabled={accepting}>
-                <Icon.check />
-                {accepting ? 'Saving…' : `Accept ${scoreLabel(s.aiScore)}`}
-              </button>
+              <BusyButton className="btn primary" data-card-action onClick={() => void accept()} busy={accepting} busyLabel="Saving…" icon={<Icon.check />}>
+                {`Accept ${scoreLabel(s.aiScore)}`}
+              </BusyButton>
               <button type="button" className="btn" onClick={onEdit} disabled={accepting}>
                 Edit score or note
               </button>
             </>
           )}
-          {acceptError && (
-            <span role="alert" className="error">
-              {acceptError}
-            </span>
-          )}
+          <SaveError>{acceptError}</SaveError>
         </div>
       ) : (
         <div className="card-actions" style={{ justifyContent: 'space-between' }}>
@@ -330,7 +345,7 @@ function CriterionCard({
                 : `Edited to ${scoreLabel(finalOf(s))} by officer · logged`
               : `Accepted ${scoreLabel(finalOf(s))} · logged`}
           </span>
-          <button type="button" className="btn ghost small" onClick={onEdit}>
+          <button type="button" className="btn ghost small" data-card-action aria-label={`Change ${item.id}`} onClick={onEdit}>
             Change
           </button>
         </div>
@@ -369,11 +384,19 @@ function EditForm({
   const start: Score | undefined = s.status !== 'pending' ? finalOf(s) : manual ? undefined : s.aiScore
   const [score, setScore] = useState<Score | undefined>(start)
   const [note, setNote] = useState(s.status === 'edited' ? s.finalNote : '')
+  const [noteError, setNoteError] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const name = `score-${s.criterionId}`
+  const formRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (noteError) focusFirstInvalid(formRef.current)
+  }, [noteError])
 
   async function save() {
+    setError('')
+    setNoteError('')
     if (score === undefined) {
       setError('Choose a score, or N/A.')
       return
@@ -381,11 +404,10 @@ function EditForm({
     // Same rule as the server; the server checks again.
     const checked = checkEdit(score, note)
     if (!checked.ok) {
-      setError(checked.error)
+      setNoteError(checked.error)
       return
     }
     setSaving(true)
-    setError('')
     const failed = await onSave(score, checked.note)
     // On success the card closes; on failure keep the form and show why.
     if (failed) {
@@ -395,7 +417,7 @@ function EditForm({
   }
 
   return (
-    <div className="card-actions" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
+    <div ref={formRef} className="card-actions" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
       <fieldset className="score-picker" disabled={saving}>
         <legend>Your score</legend>
         {OPTIONS.map((o) => (
@@ -405,19 +427,17 @@ function EditForm({
           </label>
         ))}
       </fieldset>
-      <label className="field">
-        {score === null ? 'Why this item cannot apply' : 'Your note (reason)'}
-        <textarea rows={3} value={note} maxLength={NOTE_MAX} disabled={saving} onChange={(e) => setNote(e.target.value)} />
-        {error && (
-          <span role="alert" className="error">
-            {error}
-          </span>
-        )}
-      </label>
+      <Field
+        label={score === null ? 'Why this item cannot apply' : manual ? 'Your note (reason)' : 'Your note (reason for change)'}
+        error={noteError}
+      >
+        {(control) => <textarea {...control} rows={3} value={note} maxLength={NOTE_MAX} disabled={saving} onChange={(e) => setNote(e.target.value)} />}
+      </Field>
+      <SaveError>{error}</SaveError>
       <div className="row">
-        <button type="button" className="btn primary" onClick={save} disabled={saving} aria-busy={saving}>
-          {saving ? 'Saving…' : manual && s.status === 'pending' ? 'Save score' : 'Save change'}
-        </button>
+        <BusyButton className="btn primary" onClick={() => void save()} busy={saving} busyLabel="Saving…">
+          {manual && s.status === 'pending' ? 'Save score' : 'Save change'}
+        </BusyButton>
         <button type="button" className="btn" onClick={onCancel} disabled={saving}>
           Cancel
         </button>

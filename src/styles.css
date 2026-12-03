@@ -39,7 +39,10 @@ h2 { font-size: 17px; font-weight: 600; }
 h3 { font-size: 16px; font-weight: 600; }
 p { margin: 0; }
 code { background: var(--border-soft); padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
-:focus-visible { outline: 3px solid #8fb4e6; outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#content:focus { outline: none; }
+.skip-link { position: absolute; left: 16px; top: -100px; z-index: 1; background: var(--surface); padding: 12px 16px; border-radius: 8px; font-weight: 600; }
+.skip-link:focus { top: 8px; }
 
 /* ---------- header ---------- */
 .app-header { background: var(--surface); border-bottom: 1px solid var(--border); }
@@ -86,7 +89,7 @@ code { background: var(--border-soft); padding: 1px 6px; border-radius: 4px; fon
 .card.selected { border: 2px solid var(--accent); }
 .card.done { border-color: #b7dcc3; }
 .stat { padding: 16px 20px; gap: 4px; }
-.stat .label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.stat .label { font-size: 13px; color: var(--muted); }
 .stat .value { font-size: 26px; font-weight: 700; }
 .big-number { font-size: 48px; font-weight: 700; line-height: 1; }
 .big-number small { font-size: 20px; color: var(--muted); font-weight: 500; }
@@ -94,6 +97,7 @@ code { background: var(--border-soft); padding: 1px 6px; border-radius: 4px; fon
 /* ---------- banners ---------- */
 .banner { display: flex; gap: 12px; align-items: flex-start; border-radius: var(--radius); padding: 12px 16px; font-size: 14px; }
 .banner svg { flex: none; margin-top: 2px; }
+.banner-body { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .banner.info { background: var(--accent-soft); border: 1px solid #bcd3f0; color: var(--accent-dark); }
 .banner.warn { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); }
 .note-warn { font-size: 13px; color: var(--warn-text); background: var(--warn-bg); border-radius: 8px; padding: 8px 10px; }
@@ -110,7 +114,8 @@ code { background: var(--border-soft); padding: 1px 6px; border-radius: 4px; fon
 .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--accent); }
 .btn.danger { border-color: transparent; background: transparent; color: var(--crit-text); }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn.medium { padding: 0 14px; font-size: 14px; }
+.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
 .btn.outline-accent { border-color: var(--accent); color: var(--accent); }
 
 /* ---------- pills, chips ---------- */
@@ -134,8 +139,11 @@ code { background: var(--border-soft); padding: 1px 6px; border-radius: 4px; fon
 
 /* ---------- forms ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+.field.grow { flex: 1 1 280px; }
+.add-row { align-items: flex-end; }
+.field [aria-invalid] { border-color: var(--crit-text); border-width: 2px; }
 .field input, .field textarea, .field select {
-  min-height: 44px; padding: 0 12px; border: 1px solid var(--input); border-radius: 8px;
+  min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid var(--input); border-radius: 8px;
   font: inherit; font-weight: 400; background: var(--surface); color: var(--text);
 }
 .field textarea { padding: 10px 12px; resize: vertical; }
@@ -165,9 +173,13 @@ code { background: var(--border-soft); padding: 1px 6px; border-radius: 4px; fon
 /* Flex children default to min-width:auto, which lets wide tables stretch the page. */
 .page > *, .card > *, .split > *, .main > *, .side > * { min-width: 0; }
 .card { min-width: 0; }
-table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table-wrap:focus-visible { outline-offset: -3px; }
+.empty { padding: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+table.data { width: 100%; min-width: var(--table-min, 0); border-collapse: collapse; font-size: 14px; }
 table.data th { background: var(--bg); text-align: left; color: var(--muted); font-weight: 600; padding: 12px 16px; vertical-align: bottom; }
 table.data td { padding: 14px 16px; border-top: 1px solid var(--border-soft); vertical-align: top; }
+table.data.roomy th { padding: 12px 20px; }
+table.data.roomy td { padding: 14px 20px; }
 table.data td.num, table.data th.num { text-align: right; }
 table.data tr.total td { border-top: 2px solid var(--border); background: var(--bg); font-weight: 700; }
 table.data tr.highlight td { background: #f3f7fd; }
@@ -219,4 +231,18 @@ table.data tr.highlight td { background: #f3f7fd; }
   .page { padding: 24px 16px 40px; }
   h1 { font-size: 24px; }
   .card { padding: 18px; }
+  .app-header-inner { padding: 12px 16px; }
+  .split > .main, .split > .side, .split > .dim-nav { flex-basis: 100%; }
+  .rating-scale { grid-template-columns: 1fr 1fr; }
+
+  /* Tables: each row becomes a card, each cell its column name and value. */
+  table.data { min-width: 0; display: block; }
+  table.data thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.data tbody { display: block; }
+  table.data tr { display: block; padding: 12px 18px; border-top: 1px solid var(--border); }
+  table.data td, table.data.roomy td, table.data td.num { display: flex; gap: 12px; padding: 4px 0; border: 0; text-align: left; }
+  table.data td[data-label]::before { content: attr(data-label); flex: 0 0 104px; color: var(--muted); font-weight: 600; }
+  table.data td .cell { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  table.data tr.highlight, table.data tr.total { background: #f3f7fd; }
+  table.data tr.highlight td, table.data tr.total td { background: transparent; }
 }

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router'
 import { createManualReview, runAiReview } from '../server/reviews'
 import { PlanError, PlanNotFound } from '../components/plan-pages'
-import { PageLoading } from '../components/states'
+import { Cell, DataTable } from '../components/DataTable'
+import { BusyButton, EmptyState, PageLoading, SaveError } from '../components/states'
 import { Icon, Pill } from '../components/ui'
 import { formatScore } from '../scoring'
 import { RUBRIC_VERSION } from '../rubric'
@@ -47,14 +48,10 @@ function ScoreManuallyButton({ planId, disabled }: { planId: string; disabled: b
 
   return (
     <>
-      <button type="button" className="btn" onClick={start} disabled={starting || disabled} aria-busy={starting}>
-        {starting ? 'Starting…' : 'Score manually'}
-      </button>
-      {error && (
-        <span role="alert" className="error">
-          {error}
-        </span>
-      )}
+      <BusyButton className="btn" onClick={() => void start()} disabled={disabled} busy={starting} busyLabel="Starting…">
+        Score manually
+      </BusyButton>
+      <SaveError>{error}</SaveError>
     </>
   )
 }
@@ -103,17 +100,12 @@ function StartReview({ planId, pageCount }: { planId: string; pageCount: number 
   return (
     <>
       <div className="row">
-        <button type="button" className="btn primary" onClick={run} disabled={running} aria-busy={running}>
-          <Icon.play />
-          {running ? 'Running…' : 'Run AI review'}
-        </button>
+        <BusyButton className="btn primary" onClick={() => void run()} busy={running} busyLabel="Running…" icon={<Icon.play />}>
+          Run AI review
+        </BusyButton>
         <ScoreManuallyButton planId={planId} disabled={running} />
       </div>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
+      <SaveError>{error}</SaveError>
       <div role="status">
         {running && (
           <div className="run-status">
@@ -135,6 +127,8 @@ function StartReview({ planId, pageCount }: { planId: string; pageCount: number 
 function PlanDetailPage() {
   const { plan, reviews, repeatRunDiff, aiModel, promptVersion } = Route.useLoaderData()
   const pages = countPages(plan.planText)
+  // Run numbers of the AI reviews, newest first, as in the list below.
+  const aiRuns = reviews.flatMap((r, i) => (r.kind === 'ai' ? [reviews.length - i] : []))
 
   return (
     <main className="page">
@@ -155,10 +149,10 @@ function PlanDetailPage() {
       </div>
 
       <div className="split">
-        <div className="main">
+        <div className="main" style={{ gap: 24 }}>
           <section className="card" aria-labelledby="runHead">
             <h2 id="runHead">Start a review</h2>
-            <p style={{ color: 'var(--text-2)' }}>
+            <p style={{ color: 'var(--text-2)', fontSize: 14 }}>
               The AI drafts a score, quote, page and note for each of the 28 sub-criteria. You then verify every item. Nothing is accepted
               automatically.
             </p>
@@ -186,42 +180,28 @@ function PlanDetailPage() {
               </h2>
               {repeatRunDiff !== null && (
                 <span className="hint">
-                  Repeat-run check: <strong style={{ color: 'var(--text)' }}>{repeatRunDiff} of 28 AI scores differ</strong> between the last
-                  two runs
+                  Repeat-run check: <strong style={{ color: 'var(--text)' }}>{repeatRunDiff} of 28 AI scores differ</strong> between runs{' '}
+                  {aiRuns[1]} and {aiRuns[0]}
                 </span>
               )}
             </div>
             {reviews.length === 0 ? (
-              <p className="hint" style={{ padding: 20 }}>
-                No reviews yet.
-              </p>
+              <EmptyState title="No reviews yet">
+                <p className="hint">Run the AI review or score manually to start one.</p>
+              </EmptyState>
             ) : (
-              <div className="table-wrap">
-                <table className="data" style={{ minWidth: 640 }}>
-                  <thead>
-                    <tr>
-                      <th>Run</th>
-                      <th>Date</th>
-                      <th>Versions</th>
-                      <th>Status</th>
-                      <th>Result</th>
-                      <th>
-                        <span className="sr-only">Open</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <DataTable label="Reviews of this plan" minWidth={680} className="roomy" columns={[{ label: 'Run' }, { label: 'Date' }, { label: 'Versions' }, { label: 'Status' }, { label: 'Result' }, { label: 'Open' }]}>
                     {reviews.map((review, i) => (
-                      <tr key={review.id}>
-                        <td style={{ fontWeight: 600 }}>
+                      <tr role="row" key={review.id}>
+                        <Cell label="Run" style={{ fontWeight: 600 }}>
                           #{reviews.length - i} · {review.kind === 'ai' ? 'AI' : 'Manual'}
-                        </td>
-                        <td>{formatDate(review.createdAt)}</td>
-                        <td style={{ color: 'var(--muted)' }}>
+                        </Cell>
+                        <Cell label="Date">{formatDate(review.createdAt)}</Cell>
+                        <Cell label="Versions" style={{ color: 'var(--muted)' }}>
                           {review.rubricVersion}
                           {review.promptVersion ? ` · ${review.promptVersion}` : ''}
-                        </td>
-                        <td>
+                        </Cell>
+                        <Cell label="Status">
                           {review.progress.complete ? (
                             <Pill tone="green">Complete</Pill>
                           ) : (
@@ -229,15 +209,15 @@ function PlanDetailPage() {
                               Verifying · {review.progress.done} of {review.progress.total}
                             </Pill>
                           )}
-                        </td>
-                        <td>
+                        </Cell>
+                        <Cell label="Result">
                           {review.result ? (
                             `${formatScore(review.result.overall)} · ${review.result.rating}`
                           ) : (
                             <span style={{ color: 'var(--muted)' }}>Provisional</span>
                           )}
-                        </td>
-                        <td>
+                        </Cell>
+                        <Cell label="Open">
                           {review.progress.complete ? (
                             <Link to="/reviews/$reviewId/result" params={{ reviewId: review.id }} style={{ fontWeight: 600 }}>
                               View result
@@ -247,12 +227,10 @@ function PlanDetailPage() {
                               Continue
                             </Link>
                           )}
-                        </td>
+                        </Cell>
                       </tr>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </DataTable>
             )}
           </section>
         </div>
@@ -279,9 +257,12 @@ function PlanDetailPage() {
             <h2 id="textHead" style={{ fontSize: 15 }}>
               Plan text
             </h2>
-            <span style={{ fontSize: 14 }}>{pages.count ? `${pages.count} page markers · [p.${pages.first}] to [p.${pages.last}]` : 'No page markers'}</span>
+            <span style={{ fontSize: 14 }}>{pages.count ? `${pages.count} pages · [p.${pages.first}] to [p.${pages.last}]` : 'No page markers'}</span>
             <pre
-              style={{ margin: 0, maxHeight: 200, overflow: 'auto', background: 'var(--bg)', borderRadius: 8, padding: 10, fontSize: 12, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}
+              role="region"
+              aria-label="Start of the plan text"
+              tabIndex={0}
+              style={{ margin: 0, maxHeight: 160, overflow: 'auto', background: 'var(--bg)', borderRadius: 8, padding: 10, fontSize: 12, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}
             >
               {plan.planText}
             </pre>

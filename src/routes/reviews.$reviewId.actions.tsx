@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { ExportButton } from '../components/ExportButton'
 import { ReviewNotFound } from '../components/plan-pages'
-import { PageLoadError, PageLoading } from '../components/states'
+import { Cell, DataTable } from '../components/DataTable'
+import { Field, focusFirstInvalid } from '../components/Field'
+import { BusyButton, EmptyState, LiveStatus, Notice, PageLoadError, PageLoading, SaveError } from '../components/states'
 import { Icon, Pill } from '../components/ui'
 import { findItem } from '../rubric'
 import {
@@ -56,19 +58,42 @@ function ActionsScreen({ initial }: { initial: ActionRegister }) {
   const [openId, setOpenId] = useState<string | null>(() => initial.actions.find((a) => !a.confirmed)?.id ?? null)
   const [saving, setSaving] = useState(false)
 
+  const [said, setSaid] = useState('')
+  const mainRef = useRef<HTMLElement>(null)
+  /** The row whose button gets the keyboard back when the form closes. */
+  const lastOpen = useRef(openId)
+  const firstRender = useRef(true)
+
+  useEffect(() => {
+    // The form that is open when the page loads does not take the keyboard.
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    const find = (selector: string) => mainRef.current?.querySelector<HTMLElement>(selector)
+    if (openId) {
+      lastOpen.current = openId
+      const heading = find('#editHead')
+      heading?.focus()
+      heading?.scrollIntoView({ block: 'nearest' })
+    } else (find(`[data-open="${lastOpen.current}"]`) ?? find('#listHead'))?.focus()
+  }, [openId])
+
   const open = actions.find((a) => a.id === openId)
   const confirmedCount = actions.filter((a) => a.confirmed).length
   const full = actions.length >= MAX_ACTIONS
   const pending = progress.total - progress.done
 
   /** Only a successful save changes what is shown. Resolves to what went wrong, or null when saved. */
-  async function save(run: () => Promise<SaveActionResult>): Promise<SaveFailure | null> {
+  async function save(what: string, run: () => Promise<SaveActionResult>): Promise<SaveFailure | null> {
     setSaving(true)
     try {
       const result = await run()
       if (!result.ok) return { errors: result.errors, message: result.message }
       setRegister(result.register)
       setOpenId(null)
+      const kept = result.register.actions
+      setSaid(`${what}. ${kept.filter((a) => a.confirmed).length} of ${kept.length} confirmed.`)
       return null
     } catch {
       return { errors: {}, message: 'Could not save. Check your connection and try again.' }
@@ -78,7 +103,7 @@ function ActionsScreen({ initial }: { initial: ActionRegister }) {
   }
 
   return (
-    <main className="page">
+    <main ref={mainRef} className="page">
       <nav aria-label="Breadcrumb" className="crumbs">
         <Link to="/">Plans</Link> /{' '}
         <Link to="/plans/$planId" params={{ planId: plan.id }}>
@@ -86,7 +111,7 @@ function ActionsScreen({ initial }: { initial: ActionRegister }) {
         </Link>{' '}
         /{' '}
         <Link to="/reviews/$reviewId/result" params={{ reviewId }}>
-          Result
+          Review #{review.number}
         </Link>{' '}
         / Action register
       </nav>
@@ -105,104 +130,83 @@ function ActionsScreen({ initial }: { initial: ActionRegister }) {
       </div>
 
       {pending > 0 && (
-        <div role="note" className="banner info">
-          <Icon.info />
-          <span>
-            {pending} of {progress.total} items {pending === 1 ? 'is' : 'are'} not verified yet. The checks on this page use verified scores only.{' '}
-            <Link to="/reviews/$reviewId/verify" params={{ reviewId }}>
-              Continue verifying
-            </Link>
-          </span>
-        </div>
+        <Notice tone="info">
+          {pending} of {progress.total} items {pending === 1 ? 'is' : 'are'} not verified yet. The checks on this page use verified scores only.{' '}
+          <Link to="/reviews/$reviewId/verify" params={{ reviewId }}>
+            Continue verifying
+          </Link>
+        </Notice>
       )}
 
       {uncovered.length > 0 && (
-        <div role="note" className="banner warn">
-          <Icon.warn />
+        <Notice tone="warn">
           <div className="stack tight" style={{ gap: 8, alignItems: 'flex-start' }}>
             <span>
               <strong>Items scored 0–2 with no action:</strong> {uncovered.join(', ')}
             </span>
-            <button type="button" className="btn small" disabled={full || saving} onClick={() => setOpenId(NEW)}>
+            <button type="button" className="btn small" data-open={NEW} disabled={full || saving} onClick={() => setOpenId(NEW)}>
               <Icon.plus />
               Add action
             </button>
             {full && <span>This review already has {MAX_ACTIONS} actions. Discard one before adding another.</span>}
           </div>
-        </div>
+        </Notice>
       )}
+
+      <LiveStatus>{said}</LiveStatus>
 
       <section className="card flush" aria-labelledby="listHead">
         <div className="card-head">
-          <h2 id="listHead" style={{ fontSize: 16 }}>
+          <h2 id="listHead" tabIndex={-1} style={{ fontSize: 16 }}>
             Actions
           </h2>
         </div>
-        <div className="table-wrap">
-          <table className="data" style={{ minWidth: 1000 }}>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Addresses</th>
-                <th style={{ width: '30%' }}>Action</th>
-                <th>Owner</th>
-                <th>Deadline</th>
-                <th>Indicator</th>
-                <th>Status</th>
-                <th>Officer</th>
-              </tr>
-            </thead>
-            <tbody>
-              {actions.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="hint">
-                    No actions yet.
-                  </td>
-                </tr>
-              )}
+        {actions.length === 0 ? (
+          <EmptyState title="No actions yet" />
+        ) : (
+        <DataTable label="Actions" minWidth={1040} columns={[{ label: '#' }, { label: 'Addresses' }, { label: 'Action', width: '30%' }, { label: 'Owner' }, { label: 'Deadline' }, { label: 'Indicator' }, { label: 'Status' }, { label: 'Officer' }]}>
               {actions.map((a, i) => {
                 const gaps = a.criticalGaps.filter((g) => !g.pending).map((g) => g.code)
                 const pendingGaps = a.criticalGaps.filter((g) => g.pending).map((g) => g.code)
                 return (
-                  <tr key={a.id} className={a.id === openId ? 'highlight' : ''}>
-                    <td style={{ fontWeight: 700 }}>{i + 1}</td>
-                    <td>
+                  <tr role="row" key={a.id} className={a.id === openId ? 'highlight' : ''}>
+                    <Cell label="#" style={{ fontWeight: 700 }}>{i + 1}</Cell>
+                    <Cell label="Addresses">
                       <div className="stack tight" style={{ gap: 4, alignItems: 'flex-start' }}>
                         {gaps.length > 0 && <Pill tone="red">{gaps.join(' · ')}</Pill>}
                         {pendingGaps.length > 0 && <Pill tone="grey">{pendingGaps.join(' · ')} not verified</Pill>}
                         <span style={{ fontSize: 13, color: 'var(--text-2)' }}>{a.criteriaAddressed.join(', ') || 'No items'}</span>
                         {a.raisedItems.length > 0 && <Pill tone="amber">Items now scored 3+: {a.raisedItems.join(', ')}</Pill>}
                       </div>
-                    </td>
-                    <td>{a.description}</td>
-                    <td style={{ color: isPlaceholderOwner(a.owner) ? 'var(--orange-text)' : undefined }}>{a.owner}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{a.deadline ? formatDate(a.deadline) : <span className="hint">Not set</span>}</td>
-                    <td style={{ color: 'var(--text-2)' }}>{a.indicator}</td>
-                    <td>
+                    </Cell>
+                    <Cell label="Action">{a.description}</Cell>
+                    <Cell label="Owner" style={{ color: isPlaceholderOwner(a.owner) ? 'var(--orange-text)' : undefined }}>{a.owner}</Cell>
+                    <Cell label="Deadline" style={{ whiteSpace: 'nowrap' }}>{a.deadline ? formatDate(a.deadline) : <span className="hint">Not set</span>}</Cell>
+                    <Cell label="Indicator" style={{ color: 'var(--text-2)' }}>{a.indicator}</Cell>
+                    <Cell label="Status">
                       <Pill tone={STATUS_TONE[a.status]}>{a.status}</Pill>
-                    </td>
-                    <td>
+                    </Cell>
+                    <Cell label="Officer">
                       {a.confirmed ? (
                         <div className="stack tight" style={{ gap: 4 }}>
                           <span className="done-line" style={{ fontSize: 13 }}>
                             <Icon.check /> Confirmed
                           </span>
-                          <button type="button" className="btn ghost small" style={{ padding: 0, justifyContent: 'flex-start' }} disabled={saving} onClick={() => setOpenId(a.id)}>
+                          <button type="button" className="btn ghost small" style={{ padding: 0, justifyContent: 'flex-start' }} data-open={a.id} aria-label={`Edit action ${i + 1}`} disabled={saving} onClick={() => setOpenId(a.id)}>
                             Edit
                           </button>
                         </div>
                       ) : (
-                        <button type="button" className="btn small outline-accent" disabled={saving} onClick={() => setOpenId(a.id)}>
+                        <button type="button" className="btn small outline-accent" data-open={a.id} aria-label={`Review draft of action ${i + 1}`} disabled={saving} onClick={() => setOpenId(a.id)}>
                           Review draft
                         </button>
                       )}
-                    </td>
+                    </Cell>
                   </tr>
                 )
               })}
-            </tbody>
-          </table>
-        </div>
+            </DataTable>
+        )}
       </section>
 
       {openId === NEW && (
@@ -212,7 +216,7 @@ function ActionsScreen({ initial }: { initial: ActionRegister }) {
           number={null}
           uncovered={uncovered}
           onClose={() => setOpenId(null)}
-          onSave={(fields, criteriaAddressed) => save(() => addAction({ data: { reviewId, input: { ...fields, criteriaAddressed } } }))}
+          onSave={(fields, criteriaAddressed) => save('Action added', () => addAction({ data: { reviewId, input: { ...fields, criteriaAddressed } } }))}
         />
       )}
       {open && (
@@ -222,8 +226,8 @@ function ActionsScreen({ initial }: { initial: ActionRegister }) {
           number={actions.indexOf(open) + 1}
           uncovered={[]}
           onClose={() => setOpenId(null)}
-          onSave={(fields) => save(() => updateAction({ data: { id: open.id, changes: { ...changedFields(open, fields), confirmed: true } } }))}
-          onDiscard={() => save(() => discardAction({ data: { id: open.id } }))}
+          onSave={(fields) => save('Action saved', () => updateAction({ data: { id: open.id, changes: { ...changedFields(open, fields), confirmed: true } } }))}
+          onDiscard={() => save('Action discarded', () => discardAction({ data: { id: open.id } }))}
         />
       )}
     </main>
@@ -272,6 +276,9 @@ function ActionEditor({
   const [askDiscard, setAskDiscard] = useState(false)
   const confirmed = action?.confirmed ?? false
   const locked = busy !== null
+  const formRef = useRef<HTMLElement>(null)
+
+  useEffect(() => focusFirstInvalid(formRef.current), [errors])
 
   const set = (k: 'description' | 'owner' | 'resources' | 'indicator') => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
 
@@ -298,9 +305,9 @@ function ActionEditor({
   }
 
   return (
-    <section className="card selected" aria-labelledby="editHead" aria-busy={locked}>
+    <section ref={formRef} className="card selected" aria-labelledby="editHead" aria-busy={locked}>
       <div className="row between">
-        <h2 id="editHead">
+        <h2 id="editHead" tabIndex={-1}>
           {!action ? (
             'Add action'
           ) : (
@@ -319,6 +326,8 @@ function ActionEditor({
             {uncovered.map((id) => (
               <label key={id} className={criteria.includes(id) ? 'on' : ''}>
                 <input
+                  aria-invalid={errors.criteriaAddressed ? true : undefined}
+                  aria-describedby={errors.criteriaAddressed ? 'criteriaError' : undefined}
                   type="checkbox"
                   checked={criteria.includes(id)}
                   onChange={(e) => setCriteria(e.target.checked ? [...criteria, id] : criteria.filter((c) => c !== id))}
@@ -327,84 +336,73 @@ function ActionEditor({
               </label>
             ))}
           </fieldset>
-          <FieldError text={errors.criteriaAddressed} />
+          {errors.criteriaAddressed && (
+            <span id="criteriaError" className="error">
+              {errors.criteriaAddressed}
+            </span>
+          )}
         </div>
       )}
-      <label className="field">
-        Action
-        <textarea rows={2} value={form.description} maxLength={ACTION_LIMITS.description} disabled={locked} onChange={set('description')} />
-        <FieldError text={errors.description} />
-      </label>
+      <Field label="Action" error={errors.description}>
+            {(control) => <textarea {...control} rows={2} value={form.description} maxLength={ACTION_LIMITS.description} disabled={locked} onChange={set('description')} />}
+          </Field>
       <div className="grid-auto">
-        <label className="field">
-          Owner
-          <input value={form.owner} maxLength={ACTION_LIMITS.owner} disabled={locked} onChange={set('owner')} placeholder="Department or post" />
-          <FieldError text={errors.owner} />
-        </label>
-        <label className="field">
-          Deadline
-          <input type="date" value={form.deadline ?? ''} disabled={locked} onChange={(e) => setForm({ ...form, deadline: e.target.value || null })} />
-          <FieldError text={errors.deadline} />
-        </label>
-        <label className="field">
-          Status
-          <select value={form.status} disabled={locked} onChange={(e) => setForm({ ...form, status: e.target.value as ActionStatus })}>
+        <Field label="Owner" error={errors.owner}>
+            {(control) => <input {...control} value={form.owner} maxLength={ACTION_LIMITS.owner} disabled={locked} onChange={set('owner')} placeholder="Department or post" />}
+          </Field>
+        <Field label="Deadline" error={errors.deadline}>
+            {(control) => <input {...control} type="date" value={form.deadline ?? ''} disabled={locked} onChange={(e) => setForm({ ...form, deadline: e.target.value || null })} />}
+          </Field>
+        <Field label="Status">
+            {(control) => (
+            <select {...control} value={form.status} disabled={locked} onChange={(e) => setForm({ ...form, status: e.target.value as ActionStatus })}>
             {ACTION_STATUSES.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
-        </label>
+            )}
+          </Field>
       </div>
       <div className="grid-auto" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
-        <label className="field">
-          Resources
-          <input value={form.resources} maxLength={ACTION_LIMITS.resources} disabled={locked} onChange={set('resources')} placeholder="Staff, budget, equipment" />
-          <FieldError text={errors.resources} />
-        </label>
-        <label className="field">
-          Indicator
-          <input value={form.indicator} maxLength={ACTION_LIMITS.indicator} disabled={locked} onChange={set('indicator')} />
-          <FieldError text={errors.indicator} />
-        </label>
+        <Field label="Resources" error={errors.resources}>
+            {(control) => <input {...control} value={form.resources} maxLength={ACTION_LIMITS.resources} disabled={locked} onChange={set('resources')} placeholder="Staff, budget, equipment" />}
+          </Field>
+        <Field label="Indicator" error={errors.indicator}>
+            {(control) => <input {...control} value={form.indicator} maxLength={ACTION_LIMITS.indicator} disabled={locked} onChange={set('indicator')} />}
+          </Field>
       </div>
-      {message && (
-        <span role="alert" className="error">
-          {message}
-        </span>
-      )}
+      <SaveError>{message}</SaveError>
       {askDiscard && onDiscard ? (
         <div className="row">
           <span style={{ fontSize: 14, fontWeight: 600 }}>Discard this confirmed action? It will leave the register and the CSV.</span>
-          <button type="button" className="btn danger" disabled={locked} onClick={() => void run('discard', onDiscard)}>
-            {busy === 'discard' ? 'Discarding…' : 'Yes, discard'}
-          </button>
-          <button type="button" className="btn" disabled={locked} onClick={() => setAskDiscard(false)}>
+          <BusyButton className="btn danger" onClick={() => void run('discard', onDiscard)} busy={locked} busyLabel="Discarding…">
+            Yes, discard
+          </BusyButton>
+          <button type="button" className="btn" autoFocus disabled={locked} onClick={() => setAskDiscard(false)}>
             Keep it
           </button>
         </div>
       ) : (
         <div className="row">
-          <button type="button" className="btn primary" onClick={submit} disabled={locked}>
-            {busy === 'save' ? 'Saving…' : !action ? 'Save action' : confirmed ? 'Save changes' : 'Confirm action'}
-          </button>
+          <BusyButton className="btn primary" onClick={submit} disabled={busy === 'discard'} busy={busy === 'save'} busyLabel="Saving…">
+            {!action ? 'Save action' : confirmed ? 'Save changes' : 'Confirm action'}
+          </BusyButton>
           <button type="button" className="btn" onClick={onClose} disabled={locked}>
             Cancel
           </button>
           {onDiscard && (
-            <button type="button" className="btn danger" disabled={locked} onClick={() => (confirmed ? setAskDiscard(true) : void run('discard', onDiscard))}>
-              {busy === 'discard' ? 'Discarding…' : confirmed ? 'Discard action' : 'Discard draft'}
-            </button>
+            <BusyButton
+              className="btn danger"
+              disabled={busy === 'save'}
+              onClick={() => (confirmed ? setAskDiscard(true) : void run('discard', onDiscard))}
+              busy={busy === 'discard'}
+              busyLabel="Discarding…"
+            >
+              {confirmed ? 'Discard action' : 'Discard draft'}
+            </BusyButton>
           )}
         </div>
       )}
     </section>
   )
-}
-
-function FieldError({ text }: { text: string | undefined }) {
-  return text ? (
-    <span role="alert" className="error">
-      {text}
-    </span>
-  ) : null
 }

@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { PageLoadError, PageLoading } from '../components/states'
+import { Cell, DataTable } from '../components/DataTable'
+import { EmptyState, PageLoadError, PageLoading } from '../components/states'
 import { Icon, Pill } from '../components/ui'
 import { formatScore } from '../scoring'
 import { listPlans } from '../server/plans'
@@ -28,7 +29,7 @@ function PlansPage() {
         </Link>
       </div>
 
-      <div className="grid-auto">
+      <div className="grid-auto" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
         <div className="card stat">
           <span className="label">Plans</span>
           <span className="value">{counts.plans}</span>
@@ -45,43 +46,26 @@ function PlansPage() {
 
       <section className="card flush" aria-labelledby="plansHead">
         <div className="card-head">
-          <h2 id="plansHead">All plans</h2>
+          <h2 id="plansHead" style={{ fontSize: 16 }}>All plans</h2>
         </div>
         {plans.length === 0 ? (
-          <div className="stack tight" style={{ padding: 20, alignItems: 'flex-start' }}>
-            <p style={{ margin: 0, fontWeight: 600 }}>No plans yet</p>
-            <p className="hint" style={{ margin: 0 }}>
-              Create a plan record and paste its text to start a review.
-            </p>
+          <EmptyState title="No plans yet">
+            <p className="hint">Create a plan record and paste its text to start a review.</p>
             <Link to="/plans/new" className="btn primary">
               <Icon.plus />
               New plan
             </Link>
-          </div>
+          </EmptyState>
         ) : (
-          <div className="table-wrap">
-            <table className="data" style={{ minWidth: 760 }}>
-              <thead>
-                <tr>
-                  <th>PBT</th>
-                  <th>Plan title</th>
-                  <th>Year</th>
-                  <th>Latest review</th>
-                  <th>Score</th>
-                  <th>
-                    <span className="sr-only">Open</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable label="All plans" minWidth={760} className="roomy" columns={[{ label: 'PBT' }, { label: 'Plan title' }, { label: 'Year' }, { label: 'Latest review' }, { label: 'Score' }, { label: 'Open' }]}>
                 {plans.map((plan) => {
                   const latest = plan.latestReview
                   return (
-                    <tr key={plan.id}>
-                      <td style={{ fontWeight: 600 }}>{plan.pbtName}</td>
-                      <td>{plan.title}</td>
-                      <td>{plan.year}</td>
-                      <td>
+                    <tr role="row" key={plan.id}>
+                      <Cell label="PBT" style={{ fontWeight: 600 }}>{plan.pbtName}</Cell>
+                      <Cell label="Plan title">{plan.title}</Cell>
+                      <Cell label="Year">{plan.year}</Cell>
+                      <Cell label="Latest review">
                         {!latest ? (
                           <Pill tone="grey">No review yet</Pill>
                         ) : latest.progress.complete ? (
@@ -91,21 +75,19 @@ function PlansPage() {
                             Verifying · {latest.progress.done} of {latest.progress.total}
                           </Pill>
                         )}
-                      </td>
-                      <td style={{ color: 'var(--muted)' }}>
+                      </Cell>
+                      <Cell label="Score" style={{ color: 'var(--muted)' }}>
                         {latest?.result ? `${formatScore(latest.result.overall)} · ${latest.result.rating}` : latest ? 'Provisional' : '—'}
-                      </td>
-                      <td>
+                      </Cell>
+                      <Cell label="Open">
                         <Link to="/plans/$planId" params={{ planId: plan.id }} style={{ fontWeight: 600, textDecoration: 'none' }}>
                           Open plan
                         </Link>
-                      </td>
+                      </Cell>
                     </tr>
                   )
                 })}
-              </tbody>
-            </table>
-          </div>
+              </DataTable>
         )}
       </section>
     </main>

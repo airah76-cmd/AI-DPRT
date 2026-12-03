@@ -14,6 +14,7 @@ import { progressOf, type Progress } from '../lib/review-summary'
 import { shownPolicy } from '../lib/result-view'
 import { acceptedState, checkEdit, diffFinal, editedState, type EditInput, type FinalState } from '../lib/score-rules'
 import { logChange, logChanges } from './audit'
+import { reviewNumber } from './review-number'
 
 // ---------- shapes sent to the browser ----------
 
@@ -37,6 +38,8 @@ export type VerifyScore = {
 export type ReviewDetail = {
   review: {
     id: string
+    /** "Review #2" of its plan. */
+    number: number
     kind: 'ai' | 'manual'
     rubricVersion: string
     promptVersion: string | null
@@ -164,6 +167,7 @@ export async function getReviewIn(db: Db, reviewId: string): Promise<ReviewDetai
   return {
     review: {
       id: review.id,
+      number: await reviewNumber(db, plan.id, review.id),
       kind: review.kind,
       rubricVersion: review.rubricVersion,
       promptVersion: review.promptVersion,

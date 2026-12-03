@@ -24,11 +24,12 @@ import {
 import { verifiedScores } from '../lib/result-view'
 import { progressOf, type Progress } from '../lib/review-summary'
 import { logChange, logChanges, type Tx } from './audit'
+import { reviewNumber } from './review-number'
 
 export type RegisterAction = ActionFields & ActionCheck & { id: string; criteriaAddressed: string[]; confirmed: boolean }
 
 export type ActionRegister = {
-  review: { id: string; kind: 'ai' | 'manual' }
+  review: { id: string; number: number; kind: 'ai' | 'manual' }
   plan: { id: string; pbtName: string; year: number }
   /** Not discarded, in register order. */
   actions: RegisterAction[]
@@ -79,7 +80,7 @@ export async function listActionsIn(db: Db | Tx, reviewId: string): Promise<Acti
   const { finals, progress } = await loadFinals(db, reviewId)
   const kept = await keptActions(db, reviewId)
   return {
-    review: { id: reviewId, kind: row.kind },
+    review: { id: reviewId, number: await reviewNumber(db, row.planId, reviewId), kind: row.kind },
     plan: { id: row.planId, pbtName: row.pbtName, year: row.year },
     actions: kept.map((a) => ({
       id: a.id,

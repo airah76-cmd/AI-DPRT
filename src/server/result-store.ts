@@ -7,11 +7,12 @@ import { criterionScores, plans, reviews } from '../db/schema.ts'
 import { checkPolicy, missingDocumentsOf, resultToSave, resultView, shownPolicy, type MissingDocument, type ResultView } from '../lib/result-view'
 import type { FieldChange } from '../lib/score-rules'
 import { logChanges, type Tx } from './audit'
+import { reviewNumber } from './review-number'
 
 export type PolicyState = { reference: string | null; location: string | null; confirmed: boolean }
 
 export type ResultDetail = {
-  review: { id: string; kind: 'ai' | 'manual'; rubricVersion: string; promptVersion: string | null }
+  review: { id: string; number: number; kind: 'ai' | 'manual'; rubricVersion: string; promptVersion: string | null }
   plan: { id: string; pbtName: string; title: string; year: number }
   result: ResultView
   missingDocuments: MissingDocument[]
@@ -78,7 +79,7 @@ export async function getResultIn(db: Db, reviewId: string): Promise<ResultDetai
   if (toSave && (toSave.overallScore !== review.overallScore || toSave.rating !== review.rating)) result = await saveResult(db, reviewId)
   const reference = shownPolicy(review, plan)
   return {
-    review: { id: review.id, kind: review.kind, rubricVersion: review.rubricVersion, promptVersion: review.promptVersion },
+    review: { id: review.id, number: await reviewNumber(db, plan.id, review.id), kind: review.kind, rubricVersion: review.rubricVersion, promptVersion: review.promptVersion },
     plan: { id: plan.id, pbtName: plan.pbtName, title: plan.title, year: plan.year },
     result,
     missingDocuments: missingDocumentsOf(plan.missingDocuments, review.aiMissingDocuments),

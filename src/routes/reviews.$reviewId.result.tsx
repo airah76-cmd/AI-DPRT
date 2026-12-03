@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { ExportButton } from '../components/ExportButton'
 import { ReviewNotFound } from '../components/plan-pages'
-import { PageLoadError, PageLoading } from '../components/states'
+import { Cell, DataTable } from '../components/DataTable'
+import { Field } from '../components/Field'
+import { BusyButton, LiveStatus, Notice, PageLoadError, PageLoading, SaveError } from '../components/states'
 import { Icon, Pill } from '../components/ui'
 import { findItem } from '../rubric'
 import { formatScore, type Rating } from '../scoring'
@@ -58,7 +60,7 @@ function ResultPage() {
         <Link to="/plans/$planId" params={{ planId: plan.id }}>
           {plan.pbtName} {plan.year}
         </Link>{' '}
-        / Result
+        / Review #{review.number} / Result
       </nav>
 
       <div className="page-head">
@@ -78,16 +80,13 @@ function ResultPage() {
       </div>
 
       {!p.complete && (
-        <div role="note" className="banner warn">
-          <Icon.warn />
-          <span>
-            <strong>Provisional result.</strong> {left} {left === 1 ? 'item is' : 'items are'} not verified yet and not counted, so the score, rating and critical gaps may change. Nothing is saved as the
-            final result.{' '}
-            <Link to="/reviews/$reviewId/verify" params={{ reviewId }}>
-              Continue verifying
-            </Link>
-          </span>
-        </div>
+        <Notice tone="warn">
+          <strong>Provisional result.</strong> {left} {left === 1 ? 'item is' : 'items are'} not verified yet and not counted, so the score,
+          rating and critical gaps may change. Nothing is saved as the final result.{' '}
+          <Link to="/reviews/$reviewId/verify" params={{ reviewId }}>
+            Continue verifying
+          </Link>
+        </Notice>
       )}
 
       <div className="grid-auto" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
@@ -146,40 +145,27 @@ function ResultPage() {
           </h2>
           <span className="hint">Points = (average ÷ 4) × weight · N/A left out · calculated in code, not by the AI{!p.complete && ' · – = not verified yet'}</span>
         </div>
-        <div className="table-wrap">
-          <table className="data" style={{ minWidth: 720 }}>
-            <thead>
-              <tr>
-                <th>Dimension</th>
-                <th>Final scores</th>
-                <th className="num">Average</th>
-                <th className="num">Weight</th>
-                <th className="num">Points</th>
-              </tr>
-            </thead>
-            <tbody>
+        <DataTable label="How the score was calculated" minWidth={760} className="roomy" columns={[{ label: 'Dimension' }, { label: 'Final scores' }, { label: 'Average', num: true }, { label: 'Weight', num: true }, { label: 'Points', num: true }]}>
               {r.dimensions.map((d) => (
-                <tr key={d.id}>
-                  <td style={{ fontWeight: 600 }}>
+                <tr role="row" key={d.id}>
+                  <Cell label="Dimension" style={{ fontWeight: 600 }}>
                     {d.id}. {d.title}
-                  </td>
-                  <td className="mono" style={{ color: 'var(--text-2)' }}>
+                  </Cell>
+                  <Cell label="Final scores" className="mono" style={{ color: 'var(--text-2)' }}>
                     {(itemsByDimension[d.id] ?? []).map(itemLabel).join(' ')}
-                  </td>
-                  <td className="num">{d.scored && d.average !== null ? d.average.toFixed(2) : 'not scored'}</td>
-                  <td className="num">{d.weight}</td>
-                  <td className="num" style={{ fontWeight: 600 }}>
+                  </Cell>
+                  <Cell label="Average" num>{d.scored && d.average !== null ? d.average.toFixed(2) : 'not scored'}</Cell>
+                  <Cell label="Weight" num>{d.weight}</Cell>
+                  <Cell label="Points" num style={{ fontWeight: 600 }}>
                     {d.scored ? d.points.toFixed(2) : '—'}
-                  </td>
+                  </Cell>
                 </tr>
               ))}
-              <tr className="total">
-                <td colSpan={4}>Overall score{!p.complete && ' (provisional)'}</td>
-                <td className="num">{none ? '–' : formatScore(r.overall)}</td>
+              <tr role="row" className="total">
+                <td role="cell" colSpan={4}>Overall score{!p.complete && ' (provisional)'}</td>
+                <Cell label="Overall score" num>{none ? '–' : formatScore(r.overall)}</Cell>
               </tr>
-            </tbody>
-          </table>
-        </div>
+            </DataTable>
       </section>
 
       <div className="split">
@@ -259,17 +245,30 @@ function PolicyCard({ reviewId, initial }: { reviewId: string; initial: PolicySt
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [saving, setSaving] = useState(false)
+  const [fieldError, setFieldError] = useState('')
   const [error, setError] = useState('')
+  const [said, setSaid] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+  const cardRef = useRef<HTMLElement>(null)
+  // The button pressed is replaced by the form (or the other way round), so move the keyboard along.
+  const firstRender = useRef(true)
+  useEffect(() => {
+    if (firstRender.current) firstRender.current = false
+    else if (editing) inputRef.current?.focus()
+    else cardRef.current?.querySelector<HTMLElement>('[data-after-save]')?.focus()
+  }, [editing, policy])
 
   /** Only a successful save changes what is shown. */
   async function save(run: () => Promise<SavePolicyResult>) {
     setSaving(true)
     setError('')
+    setSaid('')
     try {
       const result = await run()
       if (result.ok) {
         setPolicy(result.policy)
         setEditing(false)
+        setSaid('Policy reference saved and confirmed.')
       } else setError(result.error)
     } catch {
       setError('Could not save. Check your connection and try again.')
@@ -280,34 +279,35 @@ function PolicyCard({ reviewId, initial }: { reviewId: string; initial: PolicySt
   function saveCorrection() {
     // Same rule as the server; the server checks again.
     const checked = checkPolicy(draft)
-    if (!checked.ok) return setError(checked.error)
+    setFieldError(checked.ok ? '' : checked.error)
+    if (!checked.ok) return inputRef.current?.focus()
     void save(() => correctPolicy({ data: { reviewId, value: checked.value } }))
   }
 
   function startEditing() {
     setDraft(policy.reference ?? '')
     setError('')
+    setFieldError('')
     setEditing(true)
   }
 
   return (
-    <section className="card" style={{ padding: 20, gap: 10 }} aria-labelledby="polHead" aria-busy={saving}>
+    <section ref={cardRef} className="card" style={{ padding: 20, gap: 10 }} aria-labelledby="polHead" aria-busy={saving}>
       <h2 id="polHead" style={{ fontSize: 15 }}>
         Policy reference
       </h2>
       {editing ? (
         <>
-          <label className="field">
-            Directive the plan cites
-            <input value={draft} maxLength={POLICY_MAX} disabled={saving} onChange={(e) => setDraft(e.target.value)} />
-          </label>
+          <Field label="Directive the plan cites" error={fieldError}>
+            {(control) => <input {...control} ref={inputRef} value={draft} maxLength={POLICY_MAX} disabled={saving} onChange={(e) => setDraft(e.target.value)} />}
+          </Field>
           <div className="row">
-            <button type="button" className="btn primary small" onClick={saveCorrection} disabled={saving}>
-              {saving ? 'Saving…' : 'Save'}
-            </button>
+            <BusyButton className="btn primary medium" onClick={saveCorrection} busy={saving} busyLabel="Saving…">
+              Save
+            </BusyButton>
             <button
               type="button"
-              className="btn small"
+              className="btn medium"
               disabled={saving}
               onClick={() => {
                 setEditing(false)
@@ -328,7 +328,7 @@ function PolicyCard({ reviewId, initial }: { reviewId: string; initial: PolicySt
               <span className="done-line">
                 <Icon.check /> Confirmed by officer
               </span>
-              <button type="button" className="btn ghost small" onClick={startEditing}>
+              <button type="button" className="btn ghost small" data-after-save onClick={startEditing}>
                 Correct it
               </button>
             </div>
@@ -336,15 +336,15 @@ function PolicyCard({ reviewId, initial }: { reviewId: string; initial: PolicySt
             <>
               <p className="hint">The app does not judge whether it is current. Please confirm.</p>
               <div className="row">
-                <button
-                  type="button"
-                  className="btn primary small"
-                  disabled={saving}
+                <BusyButton
+                  className="btn primary medium"
                   onClick={() => void save(() => confirmPolicy({ data: { reviewId, shown: policy.reference } }))}
+                  busy={saving}
+                  busyLabel="Saving…"
                 >
-                  {saving ? 'Saving…' : 'Confirm'}
-                </button>
-                <button type="button" className="btn small" disabled={saving} onClick={startEditing}>
+                  Confirm
+                </BusyButton>
+                <button type="button" className="btn medium" data-after-save disabled={saving} onClick={startEditing}>
                   Correct it
                 </button>
               </div>
@@ -352,11 +352,8 @@ function PolicyCard({ reviewId, initial }: { reviewId: string; initial: PolicySt
           )}
         </>
       )}
-      {error && (
-        <span role="alert" className="error">
-          {error}
-        </span>
-      )}
+      <SaveError>{error}</SaveError>
+      <LiveStatus>{said}</LiveStatus>
     </section>
   )
 }
