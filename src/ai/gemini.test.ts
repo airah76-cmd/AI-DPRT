@@ -62,6 +62,30 @@ describe('generateReview', () => {
   })
 })
 
+describe('API errors shown to the officer', () => {
+  const failWith = (status: number, message: string) => run(fakeModel([Object.assign(new Error(message), { status })]).call).catch((e) => e)
+  const google = (status: string, message: string, reason = 'OTHER') =>
+    JSON.stringify({ error: { message, status, details: [{ reason }] } })
+
+  it('says plainly that the key was refused', async () => {
+    for (const err of [
+      await failWith(400, google('INVALID_ARGUMENT', 'API key not valid.', 'API_KEY_INVALID')),
+      await failWith(401, google('UNAUTHENTICATED', 'no')),
+      await failWith(403, google('PERMISSION_DENIED', 'no')),
+    ]) {
+      expect(err).toBeInstanceOf(GeminiReviewError)
+      expect(err.message).toContain('refused the API key')
+      expect(err.message).not.toContain('{')
+    }
+  })
+
+  it('shows the sentence, not the JSON, for other errors', async () => {
+    const err = await failWith(404, google('NOT_FOUND', 'The model was not found.'))
+    expect(err.message).toContain('HTTP 404: The model was not found.')
+    expect(err.message).not.toContain('{')
+  })
+})
+
 describe('redactError', () => {
   it('removes the API key from an error message and keeps the status', () => {
     const e = Object.assign(new Error('bad request for key=SECRET123 (SECRET123)'), { status: 400 })

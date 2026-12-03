@@ -123,6 +123,9 @@ export async function generateReview(opts: {
       })
     } catch (e) {
       if (e instanceof GeminiReviewError) throw new GeminiReviewError(e.message, replies)
+      if (isKeyRefused(e)) {
+        throw new GeminiReviewError('The AI service refused the API key. Ask the person who set up the app to check it, or score the plan manually.', replies)
+      }
       throw new GeminiReviewError(`The AI service could not be reached or refused the request: ${describe(e)}`, replies)
     }
     replies.push(reply)
@@ -137,11 +140,29 @@ export async function generateReview(opts: {
   )
 }
 
+/** Google answers a bad key with HTTP 400 and API_KEY_INVALID; 401 and 403 mean the key is not allowed. */
+function isKeyRefused(e: unknown): boolean {
+  if (!(e instanceof Error)) return false
+  const status = (e as { status?: unknown }).status
+  return status === 401 || status === 403 || (status === 400 && e.message.includes('API_KEY_INVALID'))
+}
+
+/** The SDK puts Google's whole JSON error in the message; only its own sentence is worth showing. */
+function plainMessage(message: string): string {
+  try {
+    const inner: unknown = JSON.parse(message)?.error?.message
+    if (typeof inner === 'string' && inner) return inner
+  } catch {
+    // Not JSON: use the message as it is.
+  }
+  return message
+}
+
 /** Short, readable error text. geminiCaller has already removed the API key (redactError). */
 function describe(e: unknown): string {
   if (e instanceof Error) {
     const status = (e as { status?: unknown }).status
-    const first = e.message.split('\n')[0].slice(0, 300)
+    const first = plainMessage(e.message).split('\n')[0].slice(0, 300)
     return typeof status === 'number' ? `HTTP ${status}: ${first}` : first
   }
   return 'unknown error'
