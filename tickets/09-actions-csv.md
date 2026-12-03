@@ -26,13 +26,13 @@ The officer confirms, edits, adds or discards actions so the register matches th
 - Export buttons here and on Result download real files
 
 ## Done when
-- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/09-review.md`
-- [ ] Confirm, edit, add and discard survive a reload and are in `audit_log`
-- [ ] Discarded actions are still in the database with `discarded = true`
-- [ ] Every item with a final score of 0–2 is covered by an action, or listed as uncovered
-- [ ] An 11th action is refused
-- [ ] Both CSVs open correctly in Excel, including Malay characters
-- [ ] Screen still matches its mockup
+- [x] Code review (Sonnet) is **CLEAN**, recorded in `reviews/09-review.md`
+- [x] Confirm, edit, add and discard survive a reload and are in `audit_log`
+- [x] Discarded actions are still in the database with `discarded = true`
+- [x] Every item with a final score of 0–2 is covered by an action, or listed as uncovered
+- [x] An 11th action is refused
+- [x] Both CSVs open correctly in Excel, including Malay characters
+- [x] Screen still matches its mockup
 
 ## How to test
 1. After an AI review, open the action register. Draft actions should be listed, critical gaps first.
@@ -42,5 +42,14 @@ The officer confirms, edits, adds or discards actions so the register matches th
 5. Discard a draft. It disappears from the register; in the Neon console the row is still there marked discarded.
 6. Click both export buttons and open the files in Excel. Malay text should read correctly.
 
-## Decision needed
-Language of the CSV export (ARCHITECTURE.md §13 q4).
+## Decisions (plan owner, 3 Dec 2026)
+- Built from `main`, not on top of ticket 07 (the plan owner had no preference). The walkthrough with real AI drafts waits for ticket 07.
+- CSV headings, status words and disclaimer are in English; quotes, notes and actions stay as written.
+- "Items scored 0–2 with no action" and "Items now scored 3+" use verified items only. The screen says how many items are still pending.
+- A confirmed action can be discarded too, after an "are you sure" step.
+
+Builder's defaults, for the plan owner to correct:
+- An officer-written action starts as **Confirmed**: it must have every required field.
+- An added action goes first if it covers a critical gap, otherwise last.
+- A red CG label means a verified critical gap, as in the mockup. A grey one means that item is not verified yet.
+- CSV text starting with `=`, `+`, `-` or `@` gets a leading apostrophe, so Excel never runs it as a formula.

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-router'
+import { ExportButton } from '../components/ExportButton'
 import { Icon, PageLoadError, PageLoading, Pill } from '../components/ui'
 import { findItem } from '../rubric'
 import { formatScore, type Rating } from '../scoring'
@@ -88,10 +89,7 @@ function ResultPage() {
           </p>
         </div>
         <div className="row">
-          <button type="button" className="btn" disabled title="Available once CSV export is built">
-            <Icon.download />
-            Export review CSV
-          </button>
+          <ExportButton reviewId={reviewId} kind="review" className="btn" />
           <Link to="/reviews/$reviewId/actions" params={{ reviewId }} className="btn primary">
             Action register →
           </Link>

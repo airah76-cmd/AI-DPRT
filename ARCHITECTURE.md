@@ -83,6 +83,7 @@ ai-dprt/
 │   ├── pdf-to-text.ts            # PDF → text with [p.N] page markers
 │   ├── seed.ts                   # loads the seed plan into `plans`
 │   ├── quality-check.ts          # step 8 checks (quotes, repeat-run stability, annexes)
+│   ├── action-check.ts           # `npm run db:check-actions`: action register and CSV, rolled back
 │   ├── result-check.ts           # `npm run db:check-result`: result and policy functions, rolled back
 │   └── db-transaction-check.ts   # `npm run db:check-tx`: a failed transaction leaves no rows
 ├── drizzle/                      # generated SQL migrations (committed)
@@ -114,6 +115,8 @@ ai-dprt/
     │   ├── index.tsx             # plan list
     │   ├── plans.new.tsx         # create plan + missing documents + paste text
     │   ├── plans.$planId.tsx     # plan detail, list of reviews, "Run AI review"
+    │   ├── plans.$planId_.edit.tsx   # edit plan details (own page, not nested)
+    │   ├── plans.$planId_.text.tsx   # full plan text with page markers
     │   ├── reviews.$reviewId.verify.tsx   # officer verify/edit, one card per sub-criterion
     │   ├── reviews.$reviewId.result.tsx   # score working, rating, CGs, missing docs, policy ref
     │   └── reviews.$reviewId.actions.tsx  # action register + CSV export
@@ -354,9 +357,11 @@ review-schema.ts ─► responseSchema (JSON) ─► Gemini ─► parse-review.
 | `/` | List of plans and their latest review status | `listPlans` |
 | `/plans/new` | Create a plan, list missing annexes/SOPs, paste text | `createPlan` |
 | `/plans/$planId` | Plan details, past reviews, **Run AI review**, **Score manually** (step 3) | `getPlan`, `runAiReview`, `createManualReview` |
+| `/plans/$planId/edit` | Edit plan details; warns if the plan has reviews | `getPlan`, `updatePlan` |
+| `/plans/$planId/text` | The whole plan text, with page markers | `getPlan` |
 | `/reviews/$reviewId/verify` | 28 cards grouped by dimension: AI score, quote, location, note, badges; Accept / Edit | `getReview`, `acceptScore`, `editScore` |
 | `/reviews/$reviewId/result` | Score working, rating, cap rule, critical gaps, missing documents, policy reference | `getResult`, `confirmPolicy`, `correctPolicy` |
-| `/reviews/$reviewId/actions` | Action register: confirm or edit each action, CSV export | `listActions`, `updateAction`, `exportCsv` |
+| `/reviews/$reviewId/actions` | Action register: confirm or edit each action, CSV export | `listActions`, `addAction`, `updateAction`, `discardAction`, `exportCsv` |
 
 The root layout shows the **disclaimer banner** on every page.
 
@@ -415,5 +420,5 @@ The build tickets are in [`tickets/`](tickets/README.md), mapped to section 11.
 1. ~~A dimension where every item is N/A: how should its weight be handled?~~ **Decided: "not scored", 0 points, weight not spread** (ticket 03, section 6).
 2. ~~Should the **(+)** and **(+t)** columns in section 5 be added?~~ **Decided: yes** (ticket 01).
 3. ~~Turn on Vercel Deployment Protection for the pilot URL?~~ **Decided and applied (3 Dec 2026):** Vercel Authentication for **All Deployments** (free on the Hobby plan), so every URL, production included, needs a Vercel login. Pilot officers get in with a Shareable Link from the deployment page; Hobby allows only one outside person to be added by name.
-4. The brief puts plan notes in the plan's language and keeps the UI in English. Confirm that the CSV export follows the same rule. (needed by ticket 09)
+4. ~~Language of the CSV export?~~ **Decided (3 Dec 2026): English headings**, status words and disclaimer; quotes, notes and actions stay as written (ticket 09).
 5. ~~Neon driver: WebSocket `Pool` or HTTP?~~ **Decided: WebSocket `Pool`** via `drizzle-orm/neon-serverless`, confirmed against current Neon/Drizzle docs (ticket 01). Changes and their audit rows save in one transaction (section 2).
