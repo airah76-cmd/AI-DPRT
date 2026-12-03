@@ -8,6 +8,7 @@ import type { Db } from '../db/client.ts'
 import { criterionScores, plans, reviews } from '../db/schema.ts'
 import { ALL_ITEMS, RUBRIC_VERSION } from '../rubric'
 import { progressOf, type Progress } from '../lib/review-summary'
+import { shownPolicy } from '../lib/result-view'
 import { acceptedState, checkEdit, diffFinal, editedState, type EditInput, type FinalState } from '../lib/score-rules'
 import { logChange, logChanges } from './audit'
 
@@ -37,7 +38,7 @@ export type ReviewDetail = {
     rubricVersion: string
     promptVersion: string | null
     createdAt: string
-    /** The AI's policy reference if it found one, otherwise the plan's. */
+    /** See shownPolicy: the review's reference, otherwise the plan's until confirmed. */
     policyReference: string | null
     policyConfirmed: boolean
   }
@@ -130,7 +131,7 @@ export async function getReviewIn(db: Db, reviewId: string): Promise<ReviewDetai
       rubricVersion: review.rubricVersion,
       promptVersion: review.promptVersion,
       createdAt: review.createdAt.toISOString(),
-      policyReference: review.aiPolicyReference ?? plan.policyReference,
+      policyReference: shownPolicy(review, plan),
       policyConfirmed: review.policyConfirmed,
     },
     plan: { id: plan.id, pbtName: plan.pbtName, title: plan.title, year: plan.year },
