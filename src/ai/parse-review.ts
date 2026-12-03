@@ -1,4 +1,4 @@
-// Ticket 06: checks a Gemini reply (ARCHITECTURE.md section 7).
+// Ticket 06: checks an AI reply (ARCHITECTURE.md section 7).
 // Two kinds of problem:
 // - The reply as a whole is unusable (not JSON, wrong shape, rubric ids missing,
 //   unknown or repeated). It is rejected, so claude.ts can retry once.

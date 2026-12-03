@@ -26,7 +26,7 @@ Builder's defaults, for the plan owner to correct:
 - `data/sample.ts`, the old sample-data note and the mockups keep their Gemini wording; ticket 12 deals with the sample data.
 
 ## Done when
-- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/13-review.md`
+- [x] Code review (Sonnet) is **CLEAN**, recorded in `reviews/13-review.md`
 - [ ] Live check: `npm run ai:check` on the seed plan returns 28 items and at most 10 actions, inside the time limit; two quotes checked against `seed/seberang-perai.txt`
 - [ ] Running on the seed plan creates 1 review, 28 pending scores and ≤ 10 draft actions, with the model name and versions
 - [ ] Two runs show the repeat-run check on Plan detail
