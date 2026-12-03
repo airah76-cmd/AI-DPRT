@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PlansPlanIdRouteImport } from './routes/plans.$planId'
 import { Route as PlansNewRouteImport } from './routes/plans.new'
+import { Route as PlansPlanIdEditRouteImport } from './routes/plans.$planId_.edit'
+import { Route as PlansPlanIdTextRouteImport } from './routes/plans.$planId_.text'
 import { Route as ReviewsReviewIdActionsRouteImport } from './routes/reviews.$reviewId.actions'
 import { Route as ReviewsReviewIdResultRouteImport } from './routes/reviews.$reviewId.result'
 import { Route as ReviewsReviewIdVerifyRouteImport } from './routes/reviews.$reviewId.verify'
@@ -29,6 +31,16 @@ const PlansPlanIdRoute = PlansPlanIdRouteImport.update({
 const PlansNewRoute = PlansNewRouteImport.update({
   id: '/plans/new',
   path: '/plans/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlansPlanIdEditRoute = PlansPlanIdEditRouteImport.update({
+  id: '/plans/$planId_/edit',
+  path: '/plans/$planId/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlansPlanIdTextRoute = PlansPlanIdTextRouteImport.update({
+  id: '/plans/$planId_/text',
+  path: '/plans/$planId/text',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReviewsReviewIdActionsRoute = ReviewsReviewIdActionsRouteImport.update({
@@ -51,6 +63,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/plans/$planId': typeof PlansPlanIdRoute
   '/plans/new': typeof PlansNewRoute
+  '/plans/$planId/edit': typeof PlansPlanIdEditRoute
+  '/plans/$planId/text': typeof PlansPlanIdTextRoute
   '/reviews/$reviewId/actions': typeof ReviewsReviewIdActionsRoute
   '/reviews/$reviewId/result': typeof ReviewsReviewIdResultRoute
   '/reviews/$reviewId/verify': typeof ReviewsReviewIdVerifyRoute
@@ -59,6 +73,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/plans/$planId': typeof PlansPlanIdRoute
   '/plans/new': typeof PlansNewRoute
+  '/plans/$planId/edit': typeof PlansPlanIdEditRoute
+  '/plans/$planId/text': typeof PlansPlanIdTextRoute
   '/reviews/$reviewId/actions': typeof ReviewsReviewIdActionsRoute
   '/reviews/$reviewId/result': typeof ReviewsReviewIdResultRoute
   '/reviews/$reviewId/verify': typeof ReviewsReviewIdVerifyRoute
@@ -68,6 +84,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/plans/$planId': typeof PlansPlanIdRoute
   '/plans/new': typeof PlansNewRoute
+  '/plans/$planId_/edit': typeof PlansPlanIdEditRoute
+  '/plans/$planId_/text': typeof PlansPlanIdTextRoute
   '/reviews/$reviewId/actions': typeof ReviewsReviewIdActionsRoute
   '/reviews/$reviewId/result': typeof ReviewsReviewIdResultRoute
   '/reviews/$reviewId/verify': typeof ReviewsReviewIdVerifyRoute
@@ -78,6 +96,8 @@ export interface FileRouteTypes {
     | '/'
     | '/plans/$planId'
     | '/plans/new'
+    | '/plans/$planId/edit'
+    | '/plans/$planId/text'
     | '/reviews/$reviewId/actions'
     | '/reviews/$reviewId/result'
     | '/reviews/$reviewId/verify'
@@ -86,6 +106,8 @@ export interface FileRouteTypes {
     | '/'
     | '/plans/$planId'
     | '/plans/new'
+    | '/plans/$planId/edit'
+    | '/plans/$planId/text'
     | '/reviews/$reviewId/actions'
     | '/reviews/$reviewId/result'
     | '/reviews/$reviewId/verify'
@@ -94,6 +116,8 @@ export interface FileRouteTypes {
     | '/'
     | '/plans/$planId'
     | '/plans/new'
+    | '/plans/$planId_/edit'
+    | '/plans/$planId_/text'
     | '/reviews/$reviewId/actions'
     | '/reviews/$reviewId/result'
     | '/reviews/$reviewId/verify'
@@ -103,6 +127,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PlansPlanIdRoute: typeof PlansPlanIdRoute
   PlansNewRoute: typeof PlansNewRoute
+  PlansPlanIdEditRoute: typeof PlansPlanIdEditRoute
+  PlansPlanIdTextRoute: typeof PlansPlanIdTextRoute
   ReviewsReviewIdActionsRoute: typeof ReviewsReviewIdActionsRoute
   ReviewsReviewIdResultRoute: typeof ReviewsReviewIdResultRoute
   ReviewsReviewIdVerifyRoute: typeof ReviewsReviewIdVerifyRoute
@@ -129,6 +155,20 @@ declare module '@tanstack/react-router' {
       path: '/plans/new'
       fullPath: '/plans/new'
       preLoaderRoute: typeof PlansNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plans/$planId_/edit': {
+      id: '/plans/$planId_/edit'
+      path: '/plans/$planId/edit'
+      fullPath: '/plans/$planId/edit'
+      preLoaderRoute: typeof PlansPlanIdEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plans/$planId_/text': {
+      id: '/plans/$planId_/text'
+      path: '/plans/$planId/text'
+      fullPath: '/plans/$planId/text'
+      preLoaderRoute: typeof PlansPlanIdTextRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reviews/$reviewId/actions': {
@@ -159,6 +199,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PlansPlanIdRoute: PlansPlanIdRoute,
   PlansNewRoute: PlansNewRoute,
+  PlansPlanIdEditRoute: PlansPlanIdEditRoute,
+  PlansPlanIdTextRoute: PlansPlanIdTextRoute,
   ReviewsReviewIdActionsRoute: ReviewsReviewIdActionsRoute,
   ReviewsReviewIdResultRoute: ReviewsReviewIdResultRoute,
   ReviewsReviewIdVerifyRoute: ReviewsReviewIdVerifyRoute,
