@@ -38,7 +38,7 @@ Results on 3 Dec 2026, model `gemini-3.5-flash-lite`, rubric v2.8, prompt `revie
 
 | Check | Target | Result |
 |---|---|---|
-| Quote and page right, 10 sampled items (sample seed 91488) | at least 9 of 10 | **10 of 10 by the script: met.** The officer's check by hand against the PDF is still to be done. |
+| Quote and page right, 10 sampled items (sample seed 91488) | at least 9 of 10 | **10 of 10 by the script, and 10 of 10 by the officer's check by hand against the PDF: met.** |
 | Scores changed between two runs | few or none | **5 of 28 changed**, each by 1 point: 1.1 (1→2), 2.1 (3→2), 2.3 (1→2), 4.2 (1→0), 5.2 (0→1). Officer to judge. |
 | Lampiran A–V flagged as missing | yes | **Met in both runs** (all 22 listed) |
 | Overall draft score against the manual 28/100, Initial (rubric v2.6) | sense check only | **25.3 and 26.3, Initial** in both runs. Slightly lower than the manual test, where somewhat higher was expected. |

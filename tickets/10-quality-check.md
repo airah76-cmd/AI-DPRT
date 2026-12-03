@@ -15,9 +15,9 @@ A repeatable check that the AI review meets the definition of done in BRIEF.md Â
 Calls Gemini through the same code as the app (ticket 06). Runs against the Neon `dev` branch only. Writes a dated report to `scripts/reports/` (git-ignored).
 
 ## Done when
-- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/10-review.md`
-- [ ] Script runs end to end on the seed plan
-- [ ] Results recorded in the README (step 8), including anything that missed its target
+- [x] Code review (Sonnet) is **CLEAN**, recorded in `reviews/10-review.md`
+- [x] Script runs end to end on the seed plan
+- [x] Results recorded in the README (step 8), including anything that missed its target
 
 ## How to test
 1. Run `npm run quality-check`. It takes a few minutes (two Gemini runs).
