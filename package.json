@@ -11,6 +11,7 @@
     "db:check-tx": "node --env-file=.env scripts/db-transaction-check.ts",
     "db:check-review": "tsx --env-file=.env scripts/review-check.ts",
     "db:check-ai-review": "tsx --env-file=.env scripts/ai-review-check.ts",
+    "db:check-result": "tsx --env-file=.env scripts/result-check.ts",
     "seed:text": "tsx scripts/pdf-to-text.ts",
     "seed": "tsx --env-file=.env scripts/seed.ts",
     "test": "vitest run",

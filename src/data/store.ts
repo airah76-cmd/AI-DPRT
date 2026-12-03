@@ -49,15 +49,6 @@ function log(entity: AuditEntry['entity'], entityId: string, field: string, oldV
   return { id: newId('log'), entity, entityId, field, oldValue, newValue, changedAt: now() }
 }
 
-// ---------- reviews ----------
-export function confirmPolicy(reviewId: string, value: string) {
-  setState({
-    ...state,
-    reviews: state.reviews.map((r) => (r.id === reviewId ? { ...r, aiPolicyReference: value, policyConfirmed: true } : r)),
-    audit: [...state.audit, log('review', reviewId, 'policy_reference', null, value)],
-  })
-}
-
 // ---------- scores ----------
 export function acceptScore(reviewId: string, criterionId: string) {
   const entries: AuditEntry[] = []
@@ -105,11 +96,6 @@ export const actionsFor = (s: State, reviewId: string) =>
   s.actions.filter((a) => a.reviewId === reviewId).sort((a, b) => a.sortOrder - b.sortOrder)
 export const reviewsFor = (s: State, planId: string) =>
   s.reviews.filter((r) => r.planId === planId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-
-export function progress(scores: CriterionScore[]) {
-  const done = scores.filter((s) => s.status !== 'pending').length
-  return { done, total: scores.length, complete: scores.length > 0 && done === scores.length }
-}
 
 /** Final scores where verified, AI scores where still pending (for a provisional result). */
 export function scoreMap(scores: CriterionScore[]): Record<string, Score> {
