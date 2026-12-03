@@ -9,21 +9,10 @@
 import { readFile } from 'node:fs/promises'
 import { and, eq, sql } from 'drizzle-orm'
 import { withDb } from '../src/db/client.ts'
-import { plans, type NewPlanRow } from '../src/db/schema.ts'
+import { plans } from '../src/db/schema.ts'
+import { SEED_PLAN, TEXT_PATH } from './seed-plan.ts'
 
-const TEXT_PATH = 'seed/seberang-perai.txt'
 const EXPECTED_PAGES = 17
-
-const SEED_PLAN = {
-  pbtName: 'Majlis Bandaraya Seberang Perai',
-  title: 'Pelan Pengurusan Bencana (main text)',
-  year: 2018,
-  missingDocuments: [
-    'Lampiran A–V',
-    'Perintah Tetap Operasi (PTO) Banjir',
-    'Pelan bencana daerah',
-  ],
-} satisfies Omit<NewPlanRow, 'planText'>
 
 /** Checks the text has [p.1] … [p.17], each once and in order. */
 function checkPageMarkers(text: string): void {

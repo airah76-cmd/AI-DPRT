@@ -10,4 +10,5 @@ dist/
 .local/
 .claude/*
 !.claude/agents/
+scripts/reports/
 *.log
