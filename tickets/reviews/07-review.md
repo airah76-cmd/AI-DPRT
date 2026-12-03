@@ -142,3 +142,40 @@ I checked the new commit:
 - Read the merge diff on the overlapping files.
 - Ran the three checks.
 - I did not call Gemini, touch a database or run the dev server.
+
+## Round 4
+
+**CLEAN**, round 4. The code is clean, but the ticket still can't be closed. The live-run Done-when items need a real Gemini key (see Done when).
+
+**Checks**
+- `npm run typecheck`: pass
+- `npm test`: pass (15 files, 137 tests)
+- `npm run build`: pass
+
+**What changed since round 3:** one commit, bac7c5f, touching only `src/prompts/review-schema.ts` and `src/ai/gemini.test.ts`. It removes `minItems` and `maxItems` (28) from the `criteria` list in the schema sent to Gemini. The reason given is that the live check found Gemini refuses that length as too complex. The id `enum` stays.
+
+**Findings**
+
+| # | Severity | File:line | Problem | Fix |
+|---|---|---|---|---|
+| none | | | No blocking or should-fix findings. | |
+
+The schema no longer forces 28 items, so I checked that nothing else relies on it. `src/ai/parse-review.ts:42-55` still checks the id list after the reply arrives. It reports missing, unknown and repeated ids, and rejects the whole reply if the list is wrong. That means a short or padded reply is still refused and nothing is saved. The updated test asserts that the length keys are absent, the id enum is intact and the 10-action cap remains.
+
+**Done when**
+- Live Gemini check passes on the seed plan: cannot tell. The commit says it came from a live run, but I can't see the 28-item and 10-action result. The plan owner should confirm that run now passes after this fix. Two quotes still need checking against `seed/seberang-perai.txt`.
+- Code review CLEAN recorded in `reviews/07-review.md`: this round is CLEAN. The builder still has to record rounds 3 and 4 in the file.
+- 1 review, 28 pending scores and at most 10 draft actions: met in code, unchanged. Needs a live run to show.
+- Model name, rubric version and prompt version recorded: met in code, unchanged.
+- Repeat-run check after two runs: cannot tell. It needs two live runs.
+- Forced failure (bad key) shows an error and saves nothing: met in code, unchanged. It still needs a live run to confirm on screen.
+- Deployment Protection: ticked.
+- Screen matches its mockup: cannot tell. I did not run the dev server.
+
+**What I checked**
+- Read the ticket and the round 1-3 records. No earlier finding is open.
+- Read the full diff since round 3 and the parse-review id validation.
+- Ran the three checks.
+- Confirmed no other source files changed.
+- The untracked `scripts/set-vercel-env.mjs` is not in the branch diff.
+- I did not call Gemini, touch a database or run the dev server.

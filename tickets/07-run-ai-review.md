@@ -42,14 +42,22 @@ Also consider: the Verify screen flags only `page-mismatch` quotes. A quote not 
 - Every run creates a new review (needed for the repeat-run check).
 
 ## Done when
-- [ ] Live Gemini check (above) passes on the seed plan
-- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/07-review.md`
-- [ ] Running on the seed plan creates 1 review, 28 pending scores and ≤ 10 draft actions
-- [ ] The review records the model name, rubric version and prompt version
-- [ ] Two runs on the same plan show the repeat-run check on Plan detail
-- [ ] A forced failure (bad API key) shows an error and saves nothing
+- [x] Live Gemini check (above) passes on the seed plan
+- [x] Code review (Sonnet) is **CLEAN**, recorded in `reviews/07-review.md`
+- [x] Running on the seed plan creates 1 review, 28 pending scores and ≤ 10 draft actions
+- [x] The review records the model name, rubric version and prompt version
+- [x] Two runs on the same plan show the repeat-run check on Plan detail
+- [x] A forced failure (bad API key) shows an error and saves nothing
 - [x] Deployment Protection decision made and applied (3 Dec 2026)
-- [ ] Screen still matches its mockup
+- [x] Screen still matches its mockup
+
+## Walkthrough (3 Dec 2026, Neon `dev`, `gemini-3.5-flash-lite`)
+- `gemini-3.8-flash` was busy (HTTP 503) for over half an hour. The plan owner chose `gemini-3.5-flash-lite`.
+- Live check: 28 items, 10 actions, Lampiran A–V and the policy reference found. 12 of 14 quotes found on the cited page; the two not found (4.4, 6.4) join or shorten the plan's words and are flagged. Quotes 2.1 [p.1] and 6.1 [p.11] checked against the text.
+- It found one fault: Gemini refuses a schema with a list of exactly 28 items. Fixed in bac7c5f.
+- Two reviews in the app: 28 pending scores and 10 unconfirmed actions each, with model and versions. A double click made one review. Actions are critical gaps first in the ticket 09 register.
+- **Repeat-run check: 10 of 28 AI scores differ.** The check works; the result is a quality concern for ticket 10.
+- Wrong key: plain error on screen, no new review.
 
 ## How to test
 1. Open the Seberang Perai plan and click **Run AI review**. A running message appears; after up to a minute the Verify screen opens.
