@@ -43,7 +43,7 @@
 | Use the Neon **WebSocket Pool** driver (the HTTP driver cannot run transactions) | **Decided: yes** | 01 |
 | Weight of a dimension where every item is N/A | Decided: "not scored", weight not spread | 03 |
 | Turn on Vercel Deployment Protection for the pilot URL | **Decided: yes**, Vercel Authentication for All Deployments, applied 3 Dec 2026 | 07 |
-| Language of the CSV export | Open | 09 |
+| Language of the CSV export | **Decided: English headings**, contents as written (3 Dec 2026) | 09 |
 
 ## Inputs the plan owner provides
 

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
 import { createManualReview, runAiReview } from '../server/reviews'
-import { Icon, PageLoadError, PageLoading, Pill } from '../components/ui'
+import { PlanError, PlanNotFound } from '../components/plan-pages'
+import { Icon, PageLoading, Pill } from '../components/ui'
 import { formatScore } from '../scoring'
 import { RUBRIC_VERSION } from '../rubric'
 import { countPages, formatDate } from '../lib/format'
@@ -18,28 +19,6 @@ export const Route = createFileRoute('/plans/$planId')({
   errorComponent: PlanError,
   notFoundComponent: PlanNotFound,
 })
-
-function PlanError() {
-  const router = useRouter()
-  return <PageLoadError what="this plan" retry={() => router.invalidate()} />
-}
-
-function PlanNotFound() {
-  return (
-    <main className="page narrow">
-      <nav aria-label="Breadcrumb" className="crumbs">
-        <Link to="/">Plans</Link> / Not found
-      </nav>
-      <h1>Plan not found</h1>
-      <p className="lead">There is no plan at this address. Check the link, or open the plan from the plans list.</p>
-      <div>
-        <Link to="/" className="btn primary">
-          Back to plans
-        </Link>
-      </div>
-    </main>
-  )
-}
 
 /** Creates a manual review (or reopens the unfinished one) and opens Verify. */
 function ScoreManuallyButton({ planId, disabled }: { planId: string; disabled: boolean }) {
@@ -167,6 +146,10 @@ function PlanDetailPage() {
           </span>
           <h1>{plan.title}</h1>
         </div>
+        {/* No preload: the form must start from the saved plan, not an earlier copy. */}
+        <Link to="/plans/$planId/edit" params={{ planId: plan.id }} preload={false} className="btn">
+          Edit plan details
+        </Link>
       </div>
 
       <div className="split">
@@ -300,6 +283,9 @@ function PlanDetailPage() {
             >
               {plan.planText}
             </pre>
+            <Link to="/plans/$planId/text" params={{ planId: plan.id }} style={{ fontSize: 14, fontWeight: 600 }}>
+              View full text
+            </Link>
           </section>
         </aside>
       </div>

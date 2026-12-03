@@ -15,19 +15,13 @@ export function countPages(text: string) {
   return { count: new Set(pages).size, first: Math.min(...pages), last: Math.max(...pages) }
 }
 
-/** Builds a CSV file and asks the browser to save it. */
-export function downloadCsv(filename: string, header: string[], rows: (string | number | null | undefined)[][]) {
-  const cell = (v: string | number | null | undefined) => {
-    const s = v === null || v === undefined ? '' : String(v)
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-  }
-  const csv = [header, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')
-  // BOM so Excel opens Malay characters and dashes correctly.
-  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
+/** Asks the browser to save a CSV file made by the server (src/lib/csv.ts). */
+export function downloadText(filename: string, content: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url
   a.download = filename
   a.click()
-  URL.revokeObjectURL(url)
+  // Later, so the browser has started the download first.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }

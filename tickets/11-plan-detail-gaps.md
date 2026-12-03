@@ -13,11 +13,17 @@ Build the two things on the Plan detail mockup (`PlanDetail.dc.html`) that the c
 2. **View full text**
    - Link under the plan-text preview opens the whole text (full-height panel or its own page), with page markers visible
 
+## Decisions (plan owner, 3 Dec 2026)
+- Built from `main`, before ticket 07 is merged.
+- Edit and full text are their own pages: `/plans/<id>/edit` and `/plans/<id>/text`.
+- `audit_log` keeps the full old and new plan text: existing reviews quote the old text and there is no other copy.
+- Existing reviews keep their scores, quotes and notes, but their screens read the plan name, title, year and missing documents live. The warning says so.
+
 ## Done when
-- [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/11-review.md`
-- [ ] Plan edits survive a reload and are in `audit_log`
-- [ ] Full text readable for the 17-page seed plan
-- [ ] Screen still matches its mockup
+- [x] Code review (Sonnet) is **CLEAN**, recorded in `reviews/11-review.md`
+- [x] Plan edits survive a reload and are in `audit_log`
+- [x] Full text readable for the 17-page seed plan
+- [x] Screen still matches its mockup
 
 ## How to test
 1. Open a plan and click **Edit plan details**. Change the year and save. Reload; the new year should show.

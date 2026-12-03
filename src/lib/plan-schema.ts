@@ -1,5 +1,5 @@
-// Rules for a new plan, shared by the New plan form (browser) and createPlan
-// (server), so both give the same messages. No server-only imports here.
+// Rules for a plan, shared by the New and Edit plan forms (browser) and by
+// createPlan and updatePlan (server), so both give the same messages. No server-only imports here.
 import { z } from 'zod'
 
 export const YEAR_MESSAGE = 'Enter a year such as 2018.'
@@ -25,6 +25,10 @@ export const newPlanSchema = z.object({
     .transform((docs) => [...new Set(docs)]),
 })
 
+/** Edit plan details: any of the New plan fields, under the same rules. */
+export const planChangesSchema = newPlanSchema.partial()
+
+export type PlanChangesInput = z.input<typeof planChangesSchema>
 export type NewPlanInput = z.input<typeof newPlanSchema>
 export type NewPlan = z.output<typeof newPlanSchema>
 export type PlanFieldErrors = Partial<Record<keyof NewPlanInput, string>>
