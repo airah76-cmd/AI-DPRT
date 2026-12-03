@@ -63,3 +63,43 @@ No blocking or should-fix findings.
 > **Builder note on #1:** A local build with `NITRO_PRESET=vercel` wrote `"maxDuration": 300` to `.vc-config.json`. Still to confirm on a real Vercel deployment.
 
 > **Builder note on #2:** Accepted. Every run is a new review by decision, and two runs do not overwrite each other.
+
+## Round 2
+
+**CLEAN**, round 2. This is clean as code, but the ticket cannot be closed yet. The live Gemini check and the live-run Done-when items still need the plan owner's key.
+
+**Checks**
+- `npm run typecheck`: pass
+- `npm test`: pass (11 files, 108 tests)
+- `npm run build`: pass
+
+**What changed since round 1:** one commit, a109e39, touching only `src/ai/gemini.ts` and `src/ai/gemini.test.ts`. The other new commit, a6eff9d, is a merge of main (ticket 08). I did not re-review that merge's content beyond the passing checks.
+
+**Findings**
+
+| # | Severity | File:line | Problem | Fix |
+|---|---|---|---|---|
+| none | | | No blocking or should-fix findings. | |
+
+I checked the new commit:
+- **Key refusal:** `isKeyRefused` (`src/ai/gemini.ts`, around line 144) treats HTTP 401, 403, and 400 with `API_KEY_INVALID` as a refused key. The officer sees a fixed sentence: "The AI service refused the API key. Ask the person who set up the app to check it, or score the plan manually." It contains no key, JSON or stack. Nothing is saved, because the error is thrown before any database write.
+- **Other API errors:** `plainMessage` pulls only Google's own `error.message` sentence out of the JSON. If the message is not JSON it falls back to the raw text. It is still cut to the first line and 300 characters, and `redactError` has already stripped the key.
+- **Tests:** the new tests cover 400, 401 and 403 for the refused-key case, and 404 for the plain-sentence case. They also assert no `{` appears in the message.
+
+**Done when** (the ticket's checkboxes are still unticked, which is correct)
+- Live Gemini check passes on the seed plan: cannot tell. It needs `GEMINI_API_KEY` ("build first, key later"). It must pass before merge.
+- Code review CLEAN recorded in `reviews/07-review.md`: met in code for this round. The builder still has to record round 2 in the file.
+- 1 review, 28 pending scores, at most 10 draft actions: met in code (unchanged since round 1). Needs a live run to show.
+- Model name, rubric version, prompt version recorded: met in code (unchanged since round 1).
+- Repeat-run check after two runs: cannot tell. It needs two live runs.
+- Forced failure (bad key) shows an error and saves nothing: met in code. The new message now reads plainly for a bad key. Confirm it on screen with a live bad-key run.
+- Deployment Protection: ticked.
+- Screen matches its mockup: cannot tell, because I did not run the dev server.
+
+**What I checked**
+- Read the ticket, the round 1 record, the full branch stat and the a109e39 diff.
+- Both round 1 findings were minor and already noted by the builder, so nothing carries over.
+- Confirmed that the new error path adds no new import and no new library.
+- Confirmed that key redaction still applies before any message is built.
+- Confirmed that the untracked `scripts/set-vercel-env.mjs` is not in the branch diff.
+- I did not call Gemini, touch a database or run the dev server.
