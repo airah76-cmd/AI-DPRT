@@ -129,11 +129,11 @@ describe('system prompt', () => {
 })
 
 describe('geminiResponseSchema', () => {
-  it('asks for exactly the 28 rubric ids and at most 10 actions', () => {
+  it('allows only the 28 rubric ids, with no list length Gemini refuses, and at most 10 actions', () => {
     const s = geminiResponseSchema() as any
     expect(s.$schema).toBeUndefined()
-    expect(s.properties.criteria.minItems).toBe(28)
-    expect(s.properties.criteria.maxItems).toBe(28)
+    expect(s.properties.criteria).not.toHaveProperty('minItems')
+    expect(s.properties.criteria).not.toHaveProperty('maxItems')
     expect(s.properties.criteria.items.properties.id.enum).toEqual(ALL_ITEMS.map((i) => i.id))
     expect(s.properties.draft_actions.maxItems).toBe(10)
     expect(s.required).toEqual(['documents_reviewed', 'missing_documents', 'policy_reference', 'criteria', 'draft_actions'])

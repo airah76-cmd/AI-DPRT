@@ -50,16 +50,14 @@ type JsonSchema = Record<string, unknown> & { properties?: Record<string, JsonSc
 
 /**
  * The JSON schema sent to Gemini as `responseJsonSchema`. Generated from
- * aiReviewSchema, plus two hints Zod does not hold: the criteria list has
- * exactly one item per rubric id, and each id is one of the rubric ids.
+ * aiReviewSchema, plus a hint Zod does not hold: each id is one of the rubric
+ * ids. No list length (28): Gemini refuses it as too complex (found by the live
+ * check). The prompt asks for all 28, and parse-review.ts rejects anything else.
  * Gemini treats the schema as guidance; the reply is still checked by Zod.
  */
 export function geminiResponseSchema(): JsonSchema {
   const schema = z.toJSONSchema(aiReviewSchema) as JsonSchema
   delete schema.$schema
-  const criteria = schema.properties!.criteria
-  criteria.minItems = ALL_ITEMS.length
-  criteria.maxItems = ALL_ITEMS.length
-  criteria.items!.properties!.id.enum = ALL_ITEMS.map((i) => i.id)
+  schema.properties!.criteria.items!.properties!.id.enum = ALL_ITEMS.map((i) => i.id)
   return schema
 }
