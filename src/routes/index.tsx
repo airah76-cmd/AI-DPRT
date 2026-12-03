@@ -1,19 +1,16 @@
-import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
-import { Icon, PageLoadError, PageLoading, Pill } from '../components/ui'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { PageLoadError, PageLoading } from '../components/states'
+import { Icon, Pill } from '../components/ui'
 import { formatScore } from '../scoring'
 import { listPlans } from '../server/plans'
 
 export const Route = createFileRoute('/')({
   loader: () => listPlans(),
+  head: () => ({ meta: [{ title: 'Plans — AI-DPRT' }] }),
   component: PlansPage,
   pendingComponent: () => <PageLoading label="Loading plans…" />,
-  errorComponent: PlansError,
+  errorComponent: () => <PageLoadError what="the plans" />,
 })
-
-function PlansError() {
-  const router = useRouter()
-  return <PageLoadError what="the plans" retry={() => router.invalidate()} />
-}
 
 function PlansPage() {
   const { plans, counts } = Route.useLoaderData()

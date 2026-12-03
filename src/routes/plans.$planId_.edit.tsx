@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router'
 import { PlanForm } from '../components/PlanForm'
 import { PlanError, PlanNotFound } from '../components/plan-pages'
-import { Icon, PageLoading } from '../components/ui'
+import { PageLoading } from '../components/states'
+import { Icon } from '../components/ui'
 import { planChanges } from '../lib/plan-changes'
 import { getPlan, updatePlan } from '../server/plans'
 
@@ -14,6 +15,7 @@ export const Route = createFileRoute('/plans/$planId_/edit')({
   },
   // Never reuse an earlier copy: the form must start from the saved plan.
   gcTime: 0,
+  head: () => ({ meta: [{ title: 'Edit plan — AI-DPRT' }] }),
   component: EditPlanPage,
   pendingComponent: () => <PageLoading label="Loading plan…" />,
   errorComponent: PlanError,

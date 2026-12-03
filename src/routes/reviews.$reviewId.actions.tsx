@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { ExportButton } from '../components/ExportButton'
-import { Icon, PageLoadError, PageLoading, Pill } from '../components/ui'
+import { ReviewNotFound } from '../components/plan-pages'
+import { PageLoadError, PageLoading } from '../components/states'
+import { Icon, Pill } from '../components/ui'
 import { findItem } from '../rubric'
 import {
   ACTION_LIMITS,
@@ -25,33 +27,12 @@ export const Route = createFileRoute('/reviews/$reviewId/actions')({
   // Always loaded fresh: never an older register after a change on Verify.
   preload: false,
   gcTime: 0,
+  head: () => ({ meta: [{ title: 'Action register — AI-DPRT' }] }),
   component: ActionsPage,
   pendingComponent: () => <PageLoading label="Loading action register…" />,
-  errorComponent: ActionsError,
+  errorComponent: () => <PageLoadError what="the action register" />,
   notFoundComponent: ReviewNotFound,
 })
-
-function ActionsError() {
-  const router = useRouter()
-  return <PageLoadError what="the action register" retry={() => router.invalidate()} />
-}
-
-function ReviewNotFound() {
-  return (
-    <main className="page narrow">
-      <nav aria-label="Breadcrumb" className="crumbs">
-        <Link to="/">Plans</Link> / Not found
-      </nav>
-      <h1>Review not found</h1>
-      <p className="lead">There is no review at this address. Open it from its plan instead.</p>
-      <div>
-        <Link to="/" className="btn primary">
-          Back to plans
-        </Link>
-      </div>
-    </main>
-  )
-}
 
 const STATUS_TONE: Record<ActionStatus, 'grey' | 'blue' | 'green'> = { 'Not started': 'grey', 'In progress': 'blue', Done: 'green' }
 

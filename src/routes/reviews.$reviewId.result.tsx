@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { ExportButton } from '../components/ExportButton'
-import { Icon, PageLoadError, PageLoading, Pill } from '../components/ui'
+import { ReviewNotFound } from '../components/plan-pages'
+import { PageLoadError, PageLoading } from '../components/states'
+import { Icon, Pill } from '../components/ui'
 import { findItem } from '../rubric'
 import { formatScore, type Rating } from '../scoring'
 import { POLICY_MAX, checkPolicy, type ItemResult, type MissingDocument } from '../lib/result-view'
@@ -18,33 +20,12 @@ export const Route = createFileRoute('/reviews/$reviewId/result')({
   // hovering a link to this page does not save the score.
   preload: false,
   gcTime: 0,
+  head: () => ({ meta: [{ title: 'Review result — AI-DPRT' }] }),
   component: ResultPage,
   pendingComponent: () => <PageLoading label="Loading result…" />,
-  errorComponent: ResultError,
+  errorComponent: () => <PageLoadError what="this result" />,
   notFoundComponent: ReviewNotFound,
 })
-
-function ResultError() {
-  const router = useRouter()
-  return <PageLoadError what="this result" retry={() => router.invalidate()} />
-}
-
-function ReviewNotFound() {
-  return (
-    <main className="page narrow">
-      <nav aria-label="Breadcrumb" className="crumbs">
-        <Link to="/">Plans</Link> / Not found
-      </nav>
-      <h1>Review not found</h1>
-      <p className="lead">There is no review at this address. Open it from its plan instead.</p>
-      <div>
-        <Link to="/" className="btn primary">
-          Back to plans
-        </Link>
-      </div>
-    </main>
-  )
-}
 
 const itemLabel = (i: ItemResult) => (i.pending ? '–' : scoreLabel(i.score))
 

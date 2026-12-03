@@ -3,6 +3,7 @@ import { PlanForm } from '../components/PlanForm'
 import { createPlan } from '../server/plans'
 
 export const Route = createFileRoute('/plans/new')({
+  head: () => ({ meta: [{ title: 'New plan — AI-DPRT' }] }),
   component: NewPlanPage,
 })
 

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router'
 import { createManualReview, runAiReview } from '../server/reviews'
 import { PlanError, PlanNotFound } from '../components/plan-pages'
-import { Icon, PageLoading, Pill } from '../components/ui'
+import { PageLoading } from '../components/states'
+import { Icon, Pill } from '../components/ui'
 import { formatScore } from '../scoring'
 import { RUBRIC_VERSION } from '../rubric'
 import { countPages, formatDate } from '../lib/format'
@@ -14,6 +15,7 @@ export const Route = createFileRoute('/plans/$planId')({
     if (!detail) throw notFound()
     return detail
   },
+  head: () => ({ meta: [{ title: 'Plan — AI-DPRT' }] }),
   component: PlanDetailPage,
   pendingComponent: () => <PageLoading label="Loading plan…" />,
   errorComponent: PlanError,

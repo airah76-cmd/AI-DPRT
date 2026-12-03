@@ -1,8 +1,10 @@
 // The plan form shared by New plan and Edit plan details (ticket 11), so both
 // have the same fields and the same rules.
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { countPages } from '../lib/format'
 import { fieldErrors, newPlanSchema, type NewPlan, type PlanFieldErrors } from '../lib/plan-schema'
+import { Field, focusFirstInvalid } from './Field'
+import { BusyButton, Notice, SaveError } from './states'
 import { Icon } from './ui'
 
 /** What went wrong with a save; null when it worked. */
@@ -29,6 +31,11 @@ export function PlanForm({
   const [errors, setErrors] = useState<PlanFieldErrors>({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+
+  const formRef = useRef<HTMLFormElement>(null)
+  const newDocRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => focusFirstInvalid(formRef.current), [errors])
 
   const pages = countPages(planText)
 
@@ -71,34 +78,25 @@ export function PlanForm({
 
   return (
     <>
-      <div role="note" className="banner info">
-        <Icon.info />
-        <span>
-          <strong>Public or dummy plans only.</strong> The plan text is sent to the Google Gemini API, which is outside MyGovUC. Do not
-          paste confidential or unpublished plans.
-        </span>
-      </div>
+      <Notice tone="info">
+        <strong>Public or dummy plans only.</strong> The plan text is sent to the Google Gemini API, which is outside MyGovUC. Do not paste
+        confidential or unpublished plans.
+      </Notice>
 
-      <form className="stack" style={{ gap: 24 }} onSubmit={submit} noValidate aria-busy={saving}>
+      <form ref={formRef} className="stack" style={{ gap: 24 }} onSubmit={submit} noValidate aria-busy={saving}>
         <section className="card" aria-labelledby="s1">
           <h2 id="s1">1. Plan details</h2>
           <div className="grid-auto">
-            <label className="field">
-              PBT name
-              <input value={pbtName} onChange={(e) => setPbtName(e.target.value)} placeholder="e.g. Majlis Bandaraya Seberang Perai" />
-              {errors.pbtName && <span className="error">{errors.pbtName}</span>}
-            </label>
-            <label className="field">
-              Year
-              <input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" placeholder="e.g. 2018" />
-              {errors.year && <span className="error">{errors.year}</span>}
-            </label>
+            <Field label="PBT name" error={errors.pbtName}>
+              {(control) => <input {...control} value={pbtName} onChange={(e) => setPbtName(e.target.value)} placeholder="e.g. Majlis Bandaraya Seberang Perai" />}
+            </Field>
+            <Field label="Year" error={errors.year}>
+              {(control) => <input {...control} value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" placeholder="e.g. 2018" />}
+            </Field>
           </div>
-          <label className="field">
-            Plan title
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Pelan Pengurusan Bencana" />
-            {errors.title && <span className="error">{errors.title}</span>}
-          </label>
+          <Field label="Plan title" error={errors.title}>
+              {(control) => <input {...control} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Pelan Pengurusan Bencana" />}
+            </Field>
         </section>
 
         <section className="card" aria-labelledby="s2">
@@ -114,17 +112,23 @@ export function PlanForm({
               {missing.map((m) => (
                 <li key={m}>
                   {m}
-                  <button type="button" className="icon-btn" aria-label={`Remove ${m}`} onClick={() => setMissing(missing.filter((x) => x !== m))}>
+                  <button type="button" className="icon-btn" aria-label={`Remove ${m}`} onClick={() => {
+                      setMissing(missing.filter((x) => x !== m))
+                      // The button is gone, so move the keyboard somewhere useful.
+                      newDocRef.current?.focus()
+                    }}>
                     <Icon.close />
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <div className="row" style={{ alignItems: 'flex-end' }}>
-            <label className="field" style={{ flex: '1 1 280px' }}>
-              Add a document
+          <div className="row add-row">
+            <Field className="grow" label="Add a document" error={errors.missingDocuments}>
+              {(control) => (
               <input
+                {...control}
+                ref={newDocRef}
                 value={newDoc}
                 onChange={(e) => setNewDoc(e.target.value)}
                 onKeyDown={(e) => {
@@ -135,12 +139,12 @@ export function PlanForm({
                 }}
                 placeholder="e.g. Perintah Tetap Operasi Banjir"
               />
-            </label>
+              )}
+            </Field>
             <button type="button" className="btn" onClick={addDoc}>
               Add
             </button>
           </div>
-          {errors.missingDocuments && <span className="error">{errors.missingDocuments}</span>}
         </section>
 
         <section className="card" aria-labelledby="s3">
@@ -150,11 +154,9 @@ export function PlanForm({
               Paste the full text. Start each page with a marker like <code>[p.12]</code> so quotes can be traced to pages.
             </p>
           </div>
-          <label className="field">
-            Plan text with page markers
-            <textarea className="mono" rows={12} value={planText} onChange={(e) => setPlanText(e.target.value)} placeholder={'[p.1]\n...\n[p.2]\n...'} />
-            {errors.planText && <span className="error">{errors.planText}</span>}
-          </label>
+          <Field label="Plan text with page markers" error={errors.planText}>
+              {(control) => <textarea {...control} className="mono" rows={12} value={planText} onChange={(e) => setPlanText(e.target.value)} placeholder={'[p.1]\n...\n[p.2]\n...'} />}
+            </Field>
           <div className="row hint">
             {pages.count > 0 ? (
               <span className="done-line" style={{ fontSize: 13 }}>
@@ -169,17 +171,16 @@ export function PlanForm({
         </section>
 
         {saveError && (
-          <div role="alert" className="banner warn">
-            <Icon.warn />
-            <span>{saveError}</span>
-          </div>
+          <Notice tone="warn">
+            <SaveError>{saveError}</SaveError>
+          </Notice>
         )}
 
         <div className="row end">
           {cancel}
-          <button type="submit" className="btn primary" disabled={saving}>
-            {saving ? 'Saving…' : submitLabel}
-          </button>
+          <BusyButton type="submit" className="btn primary" busy={saving} busyLabel="Saving…">
+            {submitLabel}
+          </BusyButton>
         </div>
       </form>
     </>

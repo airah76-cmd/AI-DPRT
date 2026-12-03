@@ -1,6 +1,6 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { PlanError, PlanNotFound } from '../components/plan-pages'
-import { PageLoading } from '../components/ui'
+import { PageLoading } from '../components/states'
 import { countPages } from '../lib/format'
 import { textSections } from '../lib/plan-text'
 import { getPlan } from '../server/plans'
@@ -11,6 +11,7 @@ export const Route = createFileRoute('/plans/$planId_/text')({
     if (!detail) throw notFound()
     return detail
   },
+  head: () => ({ meta: [{ title: 'Plan text — AI-DPRT' }] }),
   component: PlanTextPage,
   pendingComponent: () => <PageLoading label="Loading plan…" />,
   errorComponent: PlanError,

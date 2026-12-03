@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
-import type { ReactNode } from 'react'
-import { HeadContent, Link, Scripts, createRootRoute } from '@tanstack/react-router'
+import { useEffect, type ReactNode } from 'react'
+import { HeadContent, Link, Scripts, createRootRoute, useRouter } from '@tanstack/react-router'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -17,16 +17,38 @@ export const Route = createRootRoute({
     ],
   }),
   shellComponent: RootDocument,
-  notFoundComponent: NotFound,
 })
 
+/**
+ * After moving to another page, puts the keyboard on its heading: screen readers
+ * then read the new page, and Tab continues from its top.
+ */
+function useHeadingFocus() {
+  const router = useRouter()
+  useEffect(
+    () =>
+      router.subscribe('onRendered', ({ fromLocation, toLocation }) => {
+        if (!fromLocation || fromLocation.pathname === toLocation.pathname) return
+        const heading = document.querySelector<HTMLElement>('main h1')
+        if (!heading) return
+        heading.tabIndex = -1
+        heading.focus({ preventScroll: true })
+      }),
+    [router],
+  )
+}
+
 function RootDocument({ children }: { children: ReactNode }) {
+  useHeadingFocus()
   return (
     <html lang="en">
       <head>
         <HeadContent />
       </head>
       <body>
+        <a href="#content" className="skip-link">
+          Skip to content
+        </a>
         <header className="app-header">
           <div className="app-header-inner">
             <Link to="/" className="brand">
@@ -46,25 +68,11 @@ function RootDocument({ children }: { children: ReactNode }) {
             Draft for officer verification. Not an official assessment.
           </div>
         </header>
-        {children}
+        <div id="content" tabIndex={-1}>
+          {children}
+        </div>
         <Scripts />
       </body>
     </html>
-  )
-}
-
-function NotFound() {
-  return (
-    <main className="page narrow">
-      <h1>Page not found</h1>
-      <p className="lead">
-        This page does not exist, or it held sample data that was cleared when the page reloaded.
-      </p>
-      <div>
-        <Link to="/" className="btn primary">
-          Back to plans
-        </Link>
-      </div>
-    </main>
   )
 }

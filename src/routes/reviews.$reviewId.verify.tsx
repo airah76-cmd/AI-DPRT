@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-router'
-import { Icon, PageLoadError, PageLoading, Pill, ProgressBar, ScoreChip } from '../components/ui'
+import { Link, createFileRoute, notFound } from '@tanstack/react-router'
+import { ReviewNotFound } from '../components/plan-pages'
+import { PageLoadError, PageLoading } from '../components/states'
+import { Icon, Pill, ProgressBar, ScoreChip } from '../components/ui'
 import { DIMENSIONS, findItem } from '../rubric'
 import type { Score } from '../scoring'
 import { flagReasons } from '../lib/ai-flags'
@@ -16,33 +18,12 @@ export const Route = createFileRoute('/reviews/$reviewId/verify')({
     if (!detail) throw notFound()
     return detail
   },
+  head: () => ({ meta: [{ title: 'Verify scores — AI-DPRT' }] }),
   component: VerifyPage,
   pendingComponent: () => <PageLoading label="Loading review…" />,
-  errorComponent: VerifyError,
+  errorComponent: () => <PageLoadError what="this review" />,
   notFoundComponent: ReviewNotFound,
 })
-
-function VerifyError() {
-  const router = useRouter()
-  return <PageLoadError what="this review" retry={() => router.invalidate()} />
-}
-
-function ReviewNotFound() {
-  return (
-    <main className="page narrow">
-      <nav aria-label="Breadcrumb" className="crumbs">
-        <Link to="/">Plans</Link> / Not found
-      </nav>
-      <h1>Review not found</h1>
-      <p className="lead">There is no review at this address. Open it from its plan instead.</p>
-      <div>
-        <Link to="/" className="btn primary">
-          Back to plans
-        </Link>
-      </div>
-    </main>
-  )
-}
 
 type Filter = 'all' | 'pending' | 'flagged'
 
