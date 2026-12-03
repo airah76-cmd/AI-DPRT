@@ -32,6 +32,9 @@ export type GenerateReviewResult = {
 
 const MAX_ATTEMPTS = 2
 
+/** Limit for one call. Two calls must fit in the Vercel maxDuration (vite.config.ts). */
+export const CALL_TIMEOUT_MS = 130_000
+
 export function geminiConfig(env: Record<string, string | undefined> = process.env) {
   const apiKey = env.GEMINI_API_KEY?.trim()
   const model = env.GEMINI_MODEL?.trim()
@@ -42,22 +45,27 @@ export function geminiConfig(env: Record<string, string | undefined> = process.e
 }
 
 /** The real Gemini call. */
-export function geminiCaller(apiKey: string): CallModel {
+export function geminiCaller(apiKey: string, timeoutMs = CALL_TIMEOUT_MS): CallModel {
   const ai = new GoogleGenAI({ apiKey })
   return async ({ model, systemPrompt, userContent }) => {
     let response
+    const signal = AbortSignal.timeout(timeoutMs)
     try {
       response = await ai.models.generateContent({
         model,
         contents: userContent,
         config: {
           systemInstruction: systemPrompt,
+          abortSignal: signal,
           temperature: 0,
           responseMimeType: 'application/json',
           responseJsonSchema: geminiResponseSchema(),
         },
       })
     } catch (e) {
+      if (signal.aborted) {
+        throw new GeminiReviewError('The AI took too long to reply. Please try again, or score the plan manually.')
+      }
       throw redactError(e, apiKey)
     }
     const text = response.text

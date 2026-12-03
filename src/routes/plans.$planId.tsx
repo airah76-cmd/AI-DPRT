@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router'
-import { createManualReview } from '../server/reviews'
+import { createManualReview, runAiReview } from '../server/reviews'
 import { Icon, PageLoadError, PageLoading, Pill } from '../components/ui'
 import { formatScore } from '../scoring'
 import { RUBRIC_VERSION } from '../rubric'
@@ -42,7 +42,7 @@ function PlanNotFound() {
 }
 
 /** Creates a manual review (or reopens the unfinished one) and opens Verify. */
-function ScoreManuallyButton({ planId }: { planId: string }) {
+function ScoreManuallyButton({ planId, disabled }: { planId: string; disabled: boolean }) {
   const navigate = useNavigate()
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
@@ -66,7 +66,7 @@ function ScoreManuallyButton({ planId }: { planId: string }) {
 
   return (
     <>
-      <button type="button" className="btn" onClick={start} disabled={starting} aria-busy={starting}>
+      <button type="button" className="btn" onClick={start} disabled={starting || disabled} aria-busy={starting}>
         {starting ? 'Starting…' : 'Score manually'}
       </button>
       {error && (
@@ -78,8 +78,81 @@ function ScoreManuallyButton({ planId }: { planId: string }) {
   )
 }
 
+/** The run buttons, the running message and the error (PlanDetail.dc.html). */
+function StartReview({ planId, pageCount }: { planId: string; pageCount: number }) {
+  const navigate = useNavigate()
+  const router = useRouter()
+  const [running, setRunning] = useState(false)
+  const [error, setError] = useState('')
+  // A ref as well as state: two clicks in the same moment must start one run.
+  const busy = useRef(false)
+  // If the officer leaves while it runs, do not pull them to the Verify screen.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
+  async function run() {
+    if (busy.current) return
+    busy.current = true
+    setRunning(true)
+    setError('')
+    try {
+      const result = await runAiReview({ data: { planId } })
+      if (!mounted.current) return
+      if (result.ok) {
+        await navigate({ to: '/reviews/$reviewId/verify', params: { reviewId: result.reviewId } })
+      } else {
+        setError(result.error)
+      }
+    } catch {
+      if (!mounted.current) return
+      // The server may have finished even though the reply was lost.
+      setError('The connection was lost before the review came back. Check the list of reviews below before running it again.')
+      void router.invalidate()
+    } finally {
+      busy.current = false
+      if (mounted.current) setRunning(false)
+    }
+  }
+
+  return (
+    <>
+      <div className="row">
+        <button type="button" className="btn primary" onClick={run} disabled={running} aria-busy={running}>
+          <Icon.play />
+          {running ? 'Running…' : 'Run AI review'}
+        </button>
+        <ScoreManuallyButton planId={planId} disabled={running} />
+      </div>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <div role="status">
+        {running && (
+          <div className="run-status">
+            <div className="row between run-status-head">
+              <span>Gemini is reading {pageCount ? `${pageCount} pages` : 'the plan'}…</span>
+              <span>about 30–60 s</span>
+            </div>
+            <div className="progress-bar running" aria-hidden="true">
+              <div />
+            </div>
+            <span className="run-status-note">Keep this page open. If the reply does not match the schema it is retried once, then an error is shown here.</span>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
 function PlanDetailPage() {
-  const { plan, reviews, repeatRunDiff } = Route.useLoaderData()
+  const { plan, reviews, repeatRunDiff, aiModel, promptVersion } = Route.useLoaderData()
   const pages = countPages(plan.planText)
 
   return (
@@ -111,21 +184,14 @@ function PlanDetailPage() {
               </div>
               <div style={{ background: 'var(--bg)', borderRadius: 8, padding: '10px 12px' }}>
                 <dt style={{ color: 'var(--muted)' }}>Prompt</dt>
-                <dd style={{ margin: '2px 0 0', fontWeight: 600 }}>review-v1</dd>
+                <dd style={{ margin: '2px 0 0', fontWeight: 600 }}>{promptVersion}</dd>
               </div>
               <div style={{ background: 'var(--bg)', borderRadius: 8, padding: '10px 12px' }}>
                 <dt style={{ color: 'var(--muted)' }}>Model</dt>
-                <dd style={{ margin: '2px 0 0', fontWeight: 600 }}>Sample for now (Gemini in step 4)</dd>
+                <dd style={{ margin: '2px 0 0', fontWeight: 600 }}>{aiModel ?? 'Not set up'}</dd>
               </div>
             </dl>
-            <div className="row">
-              {/* Paused until the Gemini review is connected (ticket 07). */}
-              <button type="button" className="btn primary" disabled title="Arrives in build step 4">
-                <Icon.play />
-                Run AI review (step 4)
-              </button>
-              <ScoreManuallyButton planId={plan.id} />
-            </div>
+            <StartReview key={plan.id} planId={plan.id} pageCount={pages.count} />
           </section>
 
           <section className="card flush" aria-labelledby="revHead">

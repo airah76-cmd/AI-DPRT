@@ -3,10 +3,8 @@
 // until then, changes reset when the page reloads.
 import { useSyncExternalStore } from 'react'
 import type { Score } from '../scoring'
-import { RUBRIC_VERSION } from '../rubric'
 import type { Action, AuditEntry, CriterionScore, Plan, Review } from './types'
-import { TO_BE_CONFIRMED } from './types'
-import { SAMPLE_ACTIONS, SAMPLE_PLANS, SAMPLE_REVIEWS, SAMPLE_SCORES, draftActions, scoresFromAi } from './sample'
+import { SAMPLE_ACTIONS, SAMPLE_PLANS, SAMPLE_REVIEWS, SAMPLE_SCORES } from './sample'
 
 export type State = {
   plans: Plan[]
@@ -52,35 +50,6 @@ function log(entity: AuditEntry['entity'], entityId: string, field: string, oldV
 }
 
 // ---------- reviews ----------
-/** Simulated AI review: copies the sample AI draft with every item pending. Real Gemini call arrives in build step 4. */
-export function createSampleAiReview(planId: string): string {
-  const id = newId('review')
-  const review: Review = {
-    id,
-    planId,
-    rubricVersion: RUBRIC_VERSION,
-    promptVersion: 'review-v1',
-    modelName: 'sample (no AI yet)',
-    createdAt: now(),
-    aiMissingDocuments: ['Lampiran A–V'],
-    aiPolicyReference: 'Arahan MKN No. 20',
-    policyReferenceLocation: 'p.2',
-    policyConfirmed: false,
-  }
-  setState({
-    ...state,
-    reviews: [...state.reviews, review],
-    scores: [...state.scores, ...scoresFromAi(id, () => 'pending')],
-    // A fresh AI draft: every action unconfirmed, owner and deadline left for the officer.
-    actions: [
-      ...state.actions,
-      ...draftActions(id).map((a) => ({ ...a, confirmed: false, owner: TO_BE_CONFIRMED, deadline: '', status: 'Not started' as const })),
-    ],
-    audit: [...state.audit, log('review', id, 'created', null, 'AI draft')],
-  })
-  return id
-}
-
 export function confirmPolicy(reviewId: string, value: string) {
   setState({
     ...state,

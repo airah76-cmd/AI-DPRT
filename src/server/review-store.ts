@@ -5,7 +5,10 @@
 import '@tanstack/react-start/server-only'
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db/client.ts'
-import { criterionScores, plans, reviews } from '../db/schema.ts'
+import { draftActionRows, draftScoreRows } from '../ai/draft-rows'
+import type { GenerateReviewResult } from '../ai/gemini'
+import { PROMPT_VERSION } from '../prompts/review-schema'
+import { actions, criterionScores, plans, reviews } from '../db/schema.ts'
 import { ALL_ITEMS, RUBRIC_VERSION } from '../rubric'
 import { progressOf, type Progress } from '../lib/review-summary'
 import { acceptedState, checkEdit, diffFinal, editedState, type EditInput, type FinalState } from '../lib/score-rules'
@@ -112,6 +115,40 @@ export async function createManualReviewIn(db: Db, planId: string): Promise<Crea
     return review.id
   })
   return { ok: true, reviewId, reused: false }
+}
+
+/**
+ * Saves one AI draft: the review, its 28 pending scores, its unconfirmed draft
+ * actions and one audit row, all together or not at all. Every run is a new review.
+ */
+export function saveAiReviewIn(db: Db, plan: { id: string; planText: string }, result: GenerateReviewResult): Promise<string> {
+  const { review: draft, model, rawReply } = result
+  return db.transaction(async (tx) => {
+    const [review] = await tx
+      .insert(reviews)
+      .values({
+        planId: plan.id,
+        kind: 'ai',
+        rubricVersion: RUBRIC_VERSION,
+        promptVersion: PROMPT_VERSION,
+        modelName: model,
+        documentsReviewed: draft.documents_reviewed.map((d) => ({
+          title: d.title,
+          ...(d.edition !== null && { edition: d.edition }),
+          ...(d.pages !== null && { pages: String(d.pages) }),
+        })),
+        aiMissingDocuments: draft.missing_documents,
+        aiPolicyReference: draft.policy_reference?.trim() || null,
+        rawAiResponse: JSON.parse(rawReply),
+      })
+      .returning({ id: reviews.id })
+    const reviewId = review.id
+    await tx.insert(criterionScores).values(draftScoreRows(draft, plan.planText).map((row) => ({ reviewId, ...row })))
+    const actionRows = draftActionRows(draft)
+    if (actionRows.length > 0) await tx.insert(actions).values(actionRows.map((row) => ({ reviewId, ...row })))
+    await logChange(tx, { entity: 'review', entityId: reviewId, field: 'created', oldValue: null, newValue: 'ai' })
+    return reviewId
+  })
 }
 
 export async function getReviewIn(db: Db, reviewId: string): Promise<ReviewDetail | null> {

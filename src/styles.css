@@ -184,6 +184,14 @@ table.data tr.highlight td { background: #f3f7fd; }
 .dim-nav .count { font-size: 12px; font-weight: 600; color: var(--muted); }
 .progress-bar { height: 8px; border-radius: 999px; background: var(--border-soft); overflow: hidden; }
 .progress-bar > div { height: 100%; background: var(--accent); transition: width 0.3s; }
+/* Running AI review: no real percentage is known, so the bar moves instead of filling. */
+.run-status { display: flex; flex-direction: column; gap: 8px; border: 1px dashed #BCD3F0; background: #F3F7FD; border-radius: 8px; padding: 12px 14px; }
+.run-status-head { font-size: 13px; font-weight: 600; color: #174A87; }
+.run-status-note { font-size: 12px; color: var(--text-2); }
+.progress-bar.running { height: 6px; background: #DCE6F5; }
+.progress-bar.running > div { width: 55%; animation: run-slide 1.6s ease-in-out infinite alternate; }
+@keyframes run-slide { from { transform: translateX(-30%); } to { transform: translateX(110%); } }
+@media (prefers-reduced-motion: reduce) { .progress-bar.running > div { animation: none; } }
 .quote { margin: 0; padding: 10px 14px; background: var(--bg); border-radius: 8px; font-size: 14px; font-style: italic; }
 .card-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid var(--border-soft); padding-top: 14px; }
 .done-line { display: inline-flex; align-items: center; gap: 6px; color: var(--ok-text); font-weight: 600; font-size: 14px; }

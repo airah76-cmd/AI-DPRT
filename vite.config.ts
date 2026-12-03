@@ -6,5 +6,6 @@ import { nitro } from 'nitro/vite'
 // tanstackStart: pages + server functions in one project.
 // nitro: packages the server for hosting (detects Vercel automatically when building there).
 export default defineConfig({
-  plugins: [tanstackStart(), nitro(), viteReact()],
+  // maxDuration (seconds): one Gemini review may need two calls (ticket 07).
+  plugins: [tanstackStart(), nitro({ vercel: { functions: { maxDuration: 300 } } }), viteReact()],
 })

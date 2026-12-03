@@ -3,6 +3,7 @@ import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-rout
 import { Icon, PageLoadError, PageLoading, Pill, ProgressBar, ScoreChip } from '../components/ui'
 import { DIMENSIONS, findItem } from '../rubric'
 import type { Score } from '../scoring'
+import { flagReasons } from '../lib/ai-flags'
 import { scoreLabel } from '../lib/format'
 import { progressOf } from '../lib/review-summary'
 import { NOTE_MAX, checkEdit } from '../lib/score-rules'
@@ -44,11 +45,6 @@ function ReviewNotFound() {
 }
 
 type Filter = 'all' | 'pending' | 'flagged'
-
-/** Why an item is flagged: a page mismatch, or the checks listed in ai_flags (ticket 06). */
-function flagReasons(s: VerifyScore): string[] {
-  return [...(s.quoteCheck === 'page-mismatch' ? [s.quoteCheckNote || 'Quote found on a different page'] : []), ...s.aiFlags]
-}
 
 /** The officer's final score for display: N/A when final_is_na. */
 const finalOf = (s: VerifyScore): Score => (s.finalIsNa ? null : s.finalScore)
@@ -298,7 +294,7 @@ function CriterionCard({
               <strong>Location:</strong> {s.aiLocation}
             </span>
             {s.quoteCheckNote && (
-              <Pill tone={s.quoteCheck === 'found' ? 'green' : s.quoteCheck === 'page-mismatch' ? 'orange' : 'grey'}>{s.quoteCheckNote}</Pill>
+              <Pill tone={s.quoteCheck === 'found' ? 'green' : s.quoteCheck === 'page-mismatch' || s.aiQuote.trim() !== '' ? 'orange' : 'grey'}>{s.quoteCheckNote}</Pill>
             )}
           </div>
           <p style={{ fontSize: 14, color: 'var(--text-2)' }}>
