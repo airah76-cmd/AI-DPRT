@@ -79,6 +79,12 @@ function ActionsScreen({ initial }: { initial: ActionRegister }) {
     } else (find(`[data-open="${lastOpen.current}"]`) ?? find('#listHead'))?.focus()
   }, [openId])
 
+  function openForm(id: string) {
+    setOpenId(id)
+    // Already open: just take the keyboard there.
+    if (id === openId) mainRef.current?.querySelector<HTMLElement>('#editHead')?.focus()
+  }
+
   const open = actions.find((a) => a.id === openId)
   const confirmedCount = actions.filter((a) => a.confirmed).length
   const full = actions.length >= MAX_ACTIONS
@@ -144,7 +150,7 @@ function ActionsScreen({ initial }: { initial: ActionRegister }) {
             <span>
               <strong>Items scored 0–2 with no action:</strong> {uncovered.join(', ')}
             </span>
-            <button type="button" className="btn small" data-open={NEW} disabled={full || saving} onClick={() => setOpenId(NEW)}>
+            <button type="button" className="btn small" data-open={NEW} disabled={full || saving} onClick={() => openForm(NEW)}>
               <Icon.plus />
               Add action
             </button>
@@ -192,12 +198,12 @@ function ActionsScreen({ initial }: { initial: ActionRegister }) {
                           <span className="done-line" style={{ fontSize: 13 }}>
                             <Icon.check /> Confirmed
                           </span>
-                          <button type="button" className="btn ghost small" style={{ padding: 0, justifyContent: 'flex-start' }} data-open={a.id} aria-label={`Edit action ${i + 1}`} disabled={saving} onClick={() => setOpenId(a.id)}>
+                          <button type="button" className="btn ghost small" style={{ padding: 0, justifyContent: 'flex-start' }} data-open={a.id} aria-label={`Edit action ${i + 1}`} disabled={saving} onClick={() => openForm(a.id)}>
                             Edit
                           </button>
                         </div>
                       ) : (
-                        <button type="button" className="btn small outline-accent" data-open={a.id} aria-label={`Review draft of action ${i + 1}`} disabled={saving} onClick={() => setOpenId(a.id)}>
+                        <button type="button" className="btn small outline-accent" data-open={a.id} aria-label={`Review draft of action ${i + 1}`} disabled={saving} onClick={() => openForm(a.id)}>
                           Review draft
                         </button>
                       )}

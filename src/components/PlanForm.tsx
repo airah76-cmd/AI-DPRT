@@ -102,7 +102,7 @@ export function PlanForm({
         <section className="card" aria-labelledby="s2">
           <div className="stack tight">
             <h2 id="s2">2. Documents not provided</h2>
-            <p className="hint">
+            <p className="hint" style={{ fontSize: 14 }}>
               Annexes (Lampiran), SOPs (Perintah Tetap Operasi) or district plans the plan refers to but you are not pasting. Scores may
               be understated without them.
             </p>
@@ -150,7 +150,7 @@ export function PlanForm({
         <section className="card" aria-labelledby="s3">
           <div className="stack tight">
             <h2 id="s3">3. Plan text</h2>
-            <p className="hint">
+            <p className="hint" style={{ fontSize: 14 }}>
               Paste the full text. Start each page with a marker like <code>[p.12]</code> so quotes can be traced to pages.
             </p>
           </div>

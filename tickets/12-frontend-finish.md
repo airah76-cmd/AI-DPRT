@@ -16,10 +16,10 @@ The app is ready for the pilot: no sample data left, consistent states on every 
 
 ## Done when
 - [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/12-review.md`
-- [ ] No code imports the sample data or browser store
+- [x] No code imports the sample data or browser store
 - [ ] Happy path (BRIEF.md §2) works on the deployed URL, keyboard only, at desktop and phone width
 - [ ] Each screen signed off against its mockup
-- [ ] README explains how to run locally and why each tool was chosen
+- [x] README explains how to run locally and why each tool was chosen
 
 ## How to test
 1. Open the live Vercel URL. Run the whole happy path on the Seberang Perai plan: create → run AI review → verify all 28 → result → confirm actions → export both CSVs.

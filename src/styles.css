@@ -111,7 +111,7 @@ code { background: var(--border-soft); padding: 1px 6px; border-radius: 4px; fon
 .btn:hover { background: var(--bg); color: var(--text); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { background: var(--accent-dark); color: #fff; }
-.btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.btn.small { white-space: nowrap; min-height: 36px; padding: 0 12px; font-size: 13px; }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--accent); }
 .btn.danger { border-color: transparent; background: transparent; color: var(--crit-text); }
 .btn.medium { padding: 0 14px; font-size: 14px; }
@@ -241,7 +241,7 @@ table.data tr.highlight td { background: #f3f7fd; }
   table.data tbody { display: block; }
   table.data tr { display: block; padding: 12px 18px; border-top: 1px solid var(--border); }
   table.data td, table.data.roomy td, table.data td.num { display: flex; gap: 12px; padding: 4px 0; border: 0; text-align: left; }
-  table.data td[data-label]::before { content: attr(data-label); flex: 0 0 104px; color: var(--muted); font-weight: 600; }
+  table.data td[data-label]::before { content: attr(data-label); font-family: Inter, system-ui, sans-serif; flex: 0 0 104px; color: var(--muted); font-weight: 600; }
   table.data td .cell { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   table.data tr.highlight, table.data tr.total { background: #f3f7fd; }
   table.data tr.highlight td, table.data tr.total td { background: transparent; }

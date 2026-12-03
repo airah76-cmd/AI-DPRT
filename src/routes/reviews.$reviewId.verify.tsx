@@ -252,7 +252,9 @@ function CriterionCard({
     before.current = shown
     const active = document.activeElement
     if (active && active !== document.body && !cardRef.current?.contains(active)) return
-    cardRef.current?.querySelector<HTMLElement>(isEditing ? 'input:checked, input' : '[data-card-action]')?.focus()
+    const find = (selector: string) => cardRef.current?.querySelector<HTMLElement>(selector)
+    if (isEditing) (find('input:checked') ?? find('input'))?.focus()
+    else find('[data-card-action]')?.focus()
   }, [shown, isEditing])
 
   async function accept() {
