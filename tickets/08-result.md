@@ -31,3 +31,9 @@ The Result screen shows the score working, rating, cap rule, critical gaps, miss
 3. Change item 4.2 from 0 to 3 on Verify, then reopen the result. The score and the gap count should change.
 4. On a half-finished review, the result page should say **Provisional**.
 5. For an AI review with a policy reference, click **Confirm**, reload, and check it still shows as confirmed.
+
+## Decisions (plan owner, 3 Dec 2026)
+- Built from `main`, not on top of ticket 07.
+- Provisional result: pending items show as "–" and are left out. A dimension with nothing verified earns 0 for now.
+- `overall_score` and `rating` are saved (and logged) when the Result screen opens, only if they changed. The screen always recalculates.
+- A corrected policy reference counts as confirmed: it replaces the review's value, clears the old location and is copied to the plan. The old value stays in `audit_log` and `raw_ai_response`.

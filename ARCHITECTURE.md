@@ -83,6 +83,7 @@ ai-dprt/
 │   ├── pdf-to-text.ts            # PDF → text with [p.N] page markers
 │   ├── seed.ts                   # loads the seed plan into `plans`
 │   ├── quality-check.ts          # step 8 checks (quotes, repeat-run stability, annexes)
+│   ├── result-check.ts           # `npm run db:check-result`: result and policy functions, rolled back
 │   └── db-transaction-check.ts   # `npm run db:check-tx`: a failed transaction leaves no rows
 ├── drizzle/                      # generated SQL migrations (committed)
 └── src/
@@ -172,7 +173,7 @@ sequenceDiagram
 
 **Gates that keep the officer in control**
 
-- The result page can show a *provisional* score, but the review is only **complete** when all 28 items have `status ≠ pending`.
+- The result page can show a *provisional* score from **verified items only** (AI scores of pending items are never used), but the review is only **complete** when all 28 items have `status ≠ pending`.
 - Action drafting uses **final** scores (0–2), not AI scores. Actions the AI proposed for items the officer later raised to 3+ are flagged for the officer to keep or discard. Items the officer lowered to 0–2 that no action covers are listed as **uncovered**, and the officer can add an action for them (still at most 10).
 - Discarding an action marks it `discarded`; rows are never deleted.
 - There is no "accept all" button.
@@ -354,7 +355,7 @@ review-schema.ts ─► responseSchema (JSON) ─► Gemini ─► parse-review.
 | `/plans/new` | Create a plan, list missing annexes/SOPs, paste text | `createPlan` |
 | `/plans/$planId` | Plan details, past reviews, **Run AI review**, **Score manually** (step 3) | `getPlan`, `runAiReview`, `createManualReview` |
 | `/reviews/$reviewId/verify` | 28 cards grouped by dimension: AI score, quote, location, note, badges; Accept / Edit | `getReview`, `acceptScore`, `editScore` |
-| `/reviews/$reviewId/result` | Score working, rating, cap rule, critical gaps, missing documents, policy reference | `getResult` |
+| `/reviews/$reviewId/result` | Score working, rating, cap rule, critical gaps, missing documents, policy reference | `getResult`, `confirmPolicy`, `correctPolicy` |
 | `/reviews/$reviewId/actions` | Action register: confirm or edit each action, CSV export | `listActions`, `updateAction`, `exportCsv` |
 
 The root layout shows the **disclaimer banner** on every page.
