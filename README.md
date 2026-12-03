@@ -30,6 +30,21 @@ Then open http://localhost:3000.
 
 Other commands: `npm run build` (production build) · `npm run typecheck` (TypeScript checks).
 
+## Quality checks (definition of done)
+
+`npm run quality-check` runs the AI review twice on the public Seberang Perai plan (Neon `dev` branch only) and writes a report to `scripts/reports/`. Each run saves two unverified AI reviews on `dev`.
+
+Results on 3 Dec 2026, model `gemini-3.5-flash-lite`, rubric v2.8, prompt `review-v1`:
+
+| Check | Target | Result |
+|---|---|---|
+| Quote and page right, 10 sampled items (sample seed 91488) | at least 9 of 10 | **10 of 10 by the script: met.** The officer's check by hand against the PDF is still to be done. |
+| Scores changed between two runs | few or none | **5 of 28 changed**, each by 1 point: 1.1 (1→2), 2.1 (3→2), 2.3 (1→2), 4.2 (1→0), 5.2 (0→1). Officer to judge. |
+| Lampiran A–V flagged as missing | yes | **Met in both runs** (all 22 listed) |
+| Overall draft score against the manual 28/100, Initial (rubric v2.6) | sense check only | **25.3 and 26.3, Initial** in both runs. Slightly lower than the manual test, where somewhat higher was expected. |
+
+Also seen: 2 of the 10 sampled quotes (2.2 and 3.6) were longer than the 25-word limit. The app flags these for the officer.
+
 ## Deploy
 
 Hosted on Vercel, connected to this GitHub repository: every push to `main` deploys automatically.
