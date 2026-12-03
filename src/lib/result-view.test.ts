@@ -23,7 +23,7 @@ describe('resultView', () => {
     expect(v.progress.complete).toBe(true)
     expect(v.working.overall).toBe(24.1875)
     expect(v.working.rating).toBe('Initial')
-    expect(v.working.criticalGaps.map((g) => g.code)).toEqual(['CG1', 'CG3', 'CG8', 'CG6', 'CG7'])
+    expect(v.working.criticalGaps.map((g) => g.code)).toEqual(['CG1', 'CG3', 'CG6', 'CG7', 'CG8'])
     expect(v.criticalNotGaps).toEqual([
       { id: '2.2', code: 'CG2', score: 2, linkedAgency: null },
       { id: '3.2', code: 'CG4', score: 2, linkedAgency: 'JKM' },

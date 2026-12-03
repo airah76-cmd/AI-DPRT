@@ -26,13 +26,21 @@ export function verifiedScores(rows: ScoreRowLite[]): Record<string, Score> {
   return Object.fromEntries(rows.filter((s) => s.status !== 'pending').map((s) => [s.criterionId, s.finalIsNa ? null : s.finalScore]))
 }
 
+const byCode = (a: string, b: string) => a.localeCompare(b)
+
 export function resultView(rows: ResultScoreRow[]): ResultView {
   const finals = verifiedScores(rows)
   const agency = new Map(rows.map((s) => [s.criterionId, s.linkedAgency]))
-  const critical = ALL_ITEMS.filter((i) => i.criticalGap)
+  const working = calculate(finals)
+  // In code order (CG1–CG8), as in the mockup; the rubric has CG8 before CG6.
+  const critical = ALL_ITEMS.filter((i) => i.criticalGap).sort((a, b) => byCode(a.criticalGap!, b.criticalGap!))
   return {
     progress: progressOf(rows),
-    working: calculate(finals),
+    working: {
+      ...working,
+      criticalGaps: [...working.criticalGaps].sort((a, b) => byCode(a.code, b.code)),
+      criticalNotApplicable: [...working.criticalNotApplicable].sort((a, b) => byCode(a.code, b.code)),
+    },
     itemsByDimension: Object.fromEntries(
       DIMENSIONS.map((d) => [
         d.id,

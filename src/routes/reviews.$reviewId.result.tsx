@@ -102,7 +102,7 @@ function ResultPage() {
         <div role="note" className="banner warn">
           <Icon.warn />
           <span>
-            <strong>Provisional result.</strong> {left} {left === 1 ? 'item is' : 'items are'} not verified yet and not counted, so the score, rating and critical gaps will change. Nothing is saved as the
+            <strong>Provisional result.</strong> {left} {left === 1 ? 'item is' : 'items are'} not verified yet and not counted, so the score, rating and critical gaps may change. Nothing is saved as the
             final result.{' '}
             <Link to="/reviews/$reviewId/verify" params={{ reviewId }}>
               Continue verifying
