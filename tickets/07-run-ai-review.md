@@ -5,8 +5,10 @@
 ## Before it goes live
 **Vercel Deployment Protection** is on (ARCHITECTURE.md §13 q3): Vercel Authentication for All Deployments, applied 3 Dec 2026. Keep it on: there is no app login, so an open URL would let anyone run reviews and use up the Gemini quota.
 
-## First step (carried from ticket 06)
-Before any other work: put `GEMINI_API_KEY` and `GEMINI_MODEL` in local `.env`, run `npm run ai:check` on the seed plan, and confirm it returns 28 items and up to 10 draft actions. Check two quotes against `seed/seberang-perai.txt`. Fix anything this finds in `src/ai/` first, as its own commit.
+## Live Gemini check (carried from ticket 06)
+**Order changed by the plan owner (3 Dec 2026): "Build first, key later".** This check was to come before any other work; it now runs after the build and before the merge. The ticket is not done until it passes.
+
+Put `GEMINI_API_KEY` and `GEMINI_MODEL` in local `.env`, run `npm run ai:check` on the seed plan, and confirm it returns 28 items and up to 10 draft actions. Check two quotes against `seed/seberang-perai.txt`. Fix anything this finds in `src/ai/` as its own commit, and have it reviewed.
 
 Also consider: the Verify screen flags only `page-mismatch` quotes. A quote not found in the plan text at all (`none` with a quote) probably needs a flag too.
 
@@ -20,7 +22,7 @@ Also consider: the Verify screen flags only `page-mismatch` quotes. A quote not 
    - `reviews` row with `kind = ai`, `rubric_version`, `prompt_version`, `model_name`, `documents_reviewed`, `ai_missing_documents`, `ai_policy_reference`, `raw_ai_response`
    - 28 `criterion_scores` rows, status `pending`, with quote-check results and `ai_flags`
    - up to 10 `actions` rows, `confirmed = false`, critical gaps first (`sort_order`)
-3. Set the Vercel function `maxDuration` (e.g. 60 s).
+3. Set the Vercel function `maxDuration` (300 s, see Decisions).
 4. On failure nothing is saved and the officer sees the error.
 
 **Screen** — Plan detail (`PlanDetail.dc.html`)
@@ -31,7 +33,16 @@ Also consider: the Verify screen flags only `page-mismatch` quotes. A quote not 
 - On success, go to the Verify screen
 - Remove `createSampleAiReview` from use
 
+## Decisions (plan owner, 3 Dec 2026)
+- `maxDuration` is 300 s so the one retry is not cut off; each Gemini call is limited to 130 s.
+- A quote that is not in the plan text is flagged on Verify. Flags are shown in plain words.
+- The code, not the AI, puts actions for critical items scored 0–1 first; otherwise Gemini's order is kept.
+- `target_date` becomes the deadline only if it is a real date (YYYY-MM-DD); otherwise the deadline is blank.
+- An action citing an unknown rubric item is kept without that number. `raw_ai_response` keeps the original.
+- Every run creates a new review (needed for the repeat-run check).
+
 ## Done when
+- [ ] Live Gemini check (above) passes on the seed plan
 - [ ] Code review (Sonnet) is **CLEAN**, recorded in `reviews/07-review.md`
 - [ ] Running on the seed plan creates 1 review, 28 pending scores and ≤ 10 draft actions
 - [ ] The review records the model name, rubric version and prompt version
