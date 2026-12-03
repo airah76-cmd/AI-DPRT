@@ -103,3 +103,42 @@ I checked the new commit:
 - Confirmed that key redaction still applies before any message is built.
 - Confirmed that the untracked `scripts/set-vercel-env.mjs` is not in the branch diff.
 - I did not call Gemini, touch a database or run the dev server.
+
+## Round 3
+
+**CLEAN**, round 3. This is clean as code, but the ticket cannot be closed yet. The live Gemini check and the live-run Done-when items still need the plan owner's key.
+
+**Checks**
+- `npm run typecheck`: pass
+- `npm test`: pass (15 files, 137 tests)
+- `npm run build`: pass
+
+**What changed since round 2:** only the merge commit 85b7642 (main with tickets 09 and 11 merged into ticket 07) and the round 2 review record. No ticket 07 code was touched. I read the merge's diff on the files where 07 and the new tickets overlap: `src/routes/plans.$planId.tsx`, `src/server/plans.ts` and `src/server/reviews.ts`.
+
+**Findings**
+
+| # | Severity | File:line | Problem | Fix |
+|---|---|---|---|---|
+| none | | | No blocking or should-fix findings. | |
+
+- **Merge of Plan detail (`src/routes/plans.$planId.tsx`):** the merge keeps the real `runAiReview` flow from ticket 07. It adds only ticket 11's Edit and View full text links and moves `PlanError` and `PlanNotFound` into `plan-pages`.
+- **`createSampleAiReview`:** a grep over `src` finds no remaining uses.
+- **`src/server/plans.ts`:** it gains only ticket 11's `updatePlan`. Ticket 11's own review covered it.
+- **Scope:** the merge adds nothing for ticket 07 beyond what ticket 07 already had.
+
+**Done when** (the ticket's checkboxes are still unticked, which is correct)
+- Live Gemini check passes on the seed plan: cannot tell. It needs `GEMINI_API_KEY`, and it must pass before merge.
+- Code review CLEAN recorded in `reviews/07-review.md`: met for this round. The builder still has to record round 3 in the file.
+- 1 review, 28 pending scores and at most 10 draft actions: met in code, unchanged. Needs a live run to show.
+- Model name, rubric version and prompt version recorded: met in code, unchanged.
+- Repeat-run check after two runs: cannot tell. It needs two live runs.
+- Forced failure (bad key) shows an error and saves nothing: met in code. It still needs a live run to confirm on screen.
+- Deployment Protection: ticked.
+- Screen matches its mockup: cannot tell, because I did not run the dev server.
+
+**What I checked**
+- Read the ticket and the round 1 and 2 records. No earlier finding is still open. Both round 1 findings were minor and the builder noted them.
+- Read the branch log and the diff since the round 2 commit.
+- Read the merge diff on the overlapping files.
+- Ran the three checks.
+- I did not call Gemini, touch a database or run the dev server.
