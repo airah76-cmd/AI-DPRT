@@ -114,6 +114,8 @@ ai-dprt/
     │   ├── index.tsx             # plan list
     │   ├── plans.new.tsx         # create plan + missing documents + paste text
     │   ├── plans.$planId.tsx     # plan detail, list of reviews, "Run AI review"
+    │   ├── plans.$planId_.edit.tsx   # edit plan details (own page, not nested)
+    │   ├── plans.$planId_.text.tsx   # full plan text with page markers
     │   ├── reviews.$reviewId.verify.tsx   # officer verify/edit, one card per sub-criterion
     │   ├── reviews.$reviewId.result.tsx   # score working, rating, CGs, missing docs, policy ref
     │   └── reviews.$reviewId.actions.tsx  # action register + CSV export
@@ -354,6 +356,8 @@ review-schema.ts ─► responseSchema (JSON) ─► Gemini ─► parse-review.
 | `/` | List of plans and their latest review status | `listPlans` |
 | `/plans/new` | Create a plan, list missing annexes/SOPs, paste text | `createPlan` |
 | `/plans/$planId` | Plan details, past reviews, **Run AI review**, **Score manually** (step 3) | `getPlan`, `runAiReview`, `createManualReview` |
+| `/plans/$planId/edit` | Edit plan details; warns if the plan has reviews | `getPlan`, `updatePlan` |
+| `/plans/$planId/text` | The whole plan text, with page markers | `getPlan` |
 | `/reviews/$reviewId/verify` | 28 cards grouped by dimension: AI score, quote, location, note, badges; Accept / Edit | `getReview`, `acceptScore`, `editScore` |
 | `/reviews/$reviewId/result` | Score working, rating, cap rule, critical gaps, missing documents, policy reference | `getResult`, `confirmPolicy`, `correctPolicy` |
 | `/reviews/$reviewId/actions` | Action register: confirm or edit each action, CSV export | `listActions`, `updateAction`, `exportCsv` |
