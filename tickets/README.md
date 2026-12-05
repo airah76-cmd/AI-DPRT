@@ -24,6 +24,8 @@
 | [10](10-quality-check.md) | Quality-check script | 8 | 02, 07 |
 | [11](11-plan-detail-gaps.md) | Plan detail: edit details, full text | 3 | 04, 05 |
 | [12](12-frontend-finish.md) | Frontend finish + README | 8 | 04, 05, 07, 08, 09, 11 |
+| 13 | AI review with Claude instead of Gemini | — | **Closed, not merged** (5 Dec 2026): the app keeps Gemini. The code stays on branch `ticket/13-claude-review` |
+| [14](14-result-redesign.md) | Result screen redesign for the demo | — | 08, 12 |
 
 **Order**
 
@@ -44,6 +46,7 @@
 | Weight of a dimension where every item is N/A | Decided: "not scored", weight not spread | 03 |
 | Turn on Vercel Deployment Protection for the pilot URL | **Decided: yes**, Vercel Authentication for All Deployments, applied 3 Dec 2026 | 07 |
 | Language of the CSV export | **Decided: English headings**, contents as written (3 Dec 2026) | 09 |
+| Switch the AI review from Gemini to Claude | **Decided: no, keep Gemini** (5 Dec 2026). Ticket 13 closed unmerged; tickets 07 and 10 were checked live with Gemini | 13 |
 
 ## Inputs the plan owner provides
 
