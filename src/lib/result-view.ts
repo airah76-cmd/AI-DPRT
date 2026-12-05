@@ -7,6 +7,8 @@ import { progressOf, type Progress, type ScoreRowLite } from './review-summary'
 
 export type ResultScoreRow = ScoreRowLite & { linkedAgency: string | null }
 
+const RUBRIC_IDS = new Set(ALL_ITEMS.map((i) => i.id))
+
 /** One item in the working: a verified score (null = N/A), or not verified yet. */
 export type ItemResult = { id: string; pending: true } | { id: string; pending: false; score: Score }
 
@@ -53,6 +55,58 @@ export function resultView(rows: ResultScoreRow[]): ResultView {
     }),
     criticalPending: critical.filter((i) => !(i.id in finals)).map((i) => ({ id: i.id, code: i.criticalGap! })),
   }
+}
+
+// ---------- evidence for "Fix these first" (ticket 14) ----------
+
+export type EvidenceRow = {
+  criterionId: string
+  aiQuote: string
+  aiLocation: string
+  quoteCheck: 'found' | 'page-mismatch' | 'none'
+  quoteCheckNote: string
+}
+
+/** The AI's quote for one critical item. `checkNote` is set when the quote was not matched as cited. */
+export type GapEvidence = { quote: string; section: string; page: number | null; checkNote: string }
+
+const PAGE = /\b(?:p|pp|page|ms|muka surat)\.?\s*(\d+)/i
+
+/** "Perkara 3, p.2" → section "Perkara 3", page 2. The first page number found is the one linked. */
+export function locationParts(location: string): { section: string; page: number | null } {
+  const m = PAGE.exec(location)
+  if (!m) return { section: location.trim(), page: null }
+  const section = (location.slice(0, m.index) + location.slice(m.index + m[0].length)).replace(/^[\s,;·–-]+|[\s,;·–-]+$/g, '').trim()
+  return { section, page: Number(m[1]) }
+}
+
+/** Evidence for the critical items only, keyed by criterion id. */
+export function evidenceOf(rows: EvidenceRow[]): Record<string, GapEvidence> {
+  const critical = new Set(ALL_ITEMS.filter((i) => i.criticalGap).map((i) => i.id))
+  return Object.fromEntries(
+    rows
+      .filter((r) => critical.has(r.criterionId))
+      .map((r) => {
+        const quote = r.aiQuote.trim()
+        return [r.criterionId, { quote, ...locationParts(r.aiLocation), checkNote: quote && r.quoteCheck !== 'found' ? r.quoteCheckNote : '' }]
+      }),
+  )
+}
+
+// ---------- who decided the scores (ticket 14) ----------
+
+/**
+ * Counted from each score's status, which every Verify change sets and logs in
+ * audit_log: "accepted" = the AI's score kept, "edited" = the officer changed it
+ * (or, on a manual review, entered it).
+ */
+export type WhoDecided = { aiDrafted: number; accepted: number; changed: number; pending: number }
+
+export function whoDecided(kind: 'ai' | 'manual', rows: Pick<ScoreRowLite, 'criterionId' | 'status'>[]): WhoDecided {
+  // Same 28 rubric items that the progress count uses.
+  const inRubric = rows.filter((r) => RUBRIC_IDS.has(r.criterionId))
+  const count = (s: ScoreRowLite['status']) => inRubric.filter((r) => r.status === s).length
+  return { aiDrafted: kind === 'ai' ? inRubric.length : 0, accepted: count('accepted'), changed: count('edited'), pending: count('pending') }
 }
 
 // ---------- saved score ----------

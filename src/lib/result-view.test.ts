@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { ALL_ITEMS } from '../rubric'
-import { POLICY_MAX, checkPolicy, missingDocumentsOf, resultToSave, resultView, shownPolicy, type ResultScoreRow } from './result-view'
+import {
+  POLICY_MAX,
+  checkPolicy,
+  evidenceOf,
+  locationParts,
+  missingDocumentsOf,
+  resultToSave,
+  resultView,
+  shownPolicy,
+  whoDecided,
+  type EvidenceRow,
+  type ResultScoreRow,
+} from './result-view'
 
 /** Final scores in the Result mockup (mockup/project/Result.dc.html). */
 const MOCKUP = [2, 1, 0, 1, 0, 3, 2, 2, 1, 0, 1, 2, 2, 1, 0, 0, 1, 0, 1, 2, 0, 0, 1, 0, 2, 1, 1, 0]
@@ -88,5 +100,57 @@ describe('policy reference', () => {
     expect(checkPolicy('  Arahan MKN No. 20 ')).toEqual({ ok: true, value: 'Arahan MKN No. 20' })
     expect(checkPolicy('   ').ok).toBe(false)
     expect(checkPolicy('x'.repeat(POLICY_MAX + 1)).ok).toBe(false)
+  })
+})
+
+describe('locationParts', () => {
+  it('splits section and page', () => {
+    expect(locationParts('Perkara 3, p.2')).toEqual({ section: 'Perkara 3', page: 2 })
+    expect(locationParts('p.14 · Seksyen 4.1')).toEqual({ section: 'Seksyen 4.1', page: 14 })
+    expect(locationParts('Section 5, page 7')).toEqual({ section: 'Section 5', page: 7 })
+  })
+  it('has no page when none is given', () => {
+    expect(locationParts('Lampiran A')).toEqual({ section: 'Lampiran A', page: null })
+    expect(locationParts('')).toEqual({ section: '', page: null })
+  })
+})
+
+describe('evidenceOf', () => {
+  const ev = (criterionId: string, more: Partial<EvidenceRow> = {}): EvidenceRow => ({
+    criterionId,
+    aiQuote: 'Pasukan tindakan kecemasan',
+    aiLocation: 'Perkara 3, p.2',
+    quoteCheck: 'found',
+    quoteCheckNote: 'Quote found on p.2',
+    ...more,
+  })
+  const critical = ALL_ITEMS.find((i) => i.criticalGap)!.id
+  const notCritical = ALL_ITEMS.find((i) => !i.criticalGap)!.id
+
+  it('keeps critical items only', () => {
+    expect(Object.keys(evidenceOf([ev(critical), ev(notCritical)]))).toEqual([critical])
+  })
+  it('gives quote, section and page; no note when the quote was found', () => {
+    expect(evidenceOf([ev(critical)])[critical]).toEqual({ quote: 'Pasukan tindakan kecemasan', section: 'Perkara 3', page: 2, checkNote: '' })
+  })
+  it('passes on the check note when the quote did not match', () => {
+    const e = evidenceOf([ev(critical, { quoteCheck: 'page-mismatch', quoteCheckNote: 'Quote found on p.3, cited p.2' })])[critical]
+    expect(e.checkNote).toBe('Quote found on p.3, cited p.2')
+  })
+  it('an empty quote is no evidence, with no note', () => {
+    expect(evidenceOf([ev(critical, { aiQuote: '  ', quoteCheck: 'none', quoteCheckNote: 'No quote' })])[critical]).toMatchObject({ quote: '', checkNote: '' })
+  })
+})
+
+describe('whoDecided', () => {
+  const rows = ALL_ITEMS.map((item, i) => ({ criterionId: item.id, status: (i < 20 ? 'accepted' : i < 26 ? 'edited' : 'pending') as 'accepted' | 'edited' | 'pending' }))
+  it('counts an AI review', () => {
+    expect(whoDecided('ai', rows)).toEqual({ aiDrafted: 28, accepted: 20, changed: 6, pending: 2 })
+  })
+  it('a manual review has nothing drafted by AI', () => {
+    expect(whoDecided('manual', rows).aiDrafted).toBe(0)
+  })
+  it('ignores rows outside the rubric', () => {
+    expect(whoDecided('ai', [...rows, { criterionId: '9.9', status: 'accepted' }])).toEqual({ aiDrafted: 28, accepted: 20, changed: 6, pending: 2 })
   })
 })

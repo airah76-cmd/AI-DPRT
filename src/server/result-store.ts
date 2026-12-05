@@ -4,7 +4,19 @@ import '@tanstack/react-start/server-only'
 import { eq } from 'drizzle-orm'
 import type { Db } from '../db/client.ts'
 import { criterionScores, plans, reviews } from '../db/schema.ts'
-import { checkPolicy, missingDocumentsOf, resultToSave, resultView, shownPolicy, type MissingDocument, type ResultView } from '../lib/result-view'
+import {
+  checkPolicy,
+  evidenceOf,
+  missingDocumentsOf,
+  resultToSave,
+  resultView,
+  shownPolicy,
+  whoDecided,
+  type GapEvidence,
+  type MissingDocument,
+  type ResultView,
+  type WhoDecided,
+} from '../lib/result-view'
 import type { FieldChange } from '../lib/score-rules'
 import { logChanges, type Tx } from './audit'
 import { reviewNumber } from './review-number'
@@ -17,6 +29,9 @@ export type ResultDetail = {
   result: ResultView
   missingDocuments: MissingDocument[]
   policy: PolicyState
+  /** The AI's quote and location for each critical item (ticket 14). */
+  evidence: Record<string, GapEvidence>
+  decided: WhoDecided
 }
 
 export type SavePolicyResult = { ok: true; policy: PolicyState } | { ok: false; error: string }
@@ -30,6 +45,10 @@ async function loadScores(db: Db | Tx, reviewId: string) {
       finalIsNa: criterionScores.finalIsNa,
       status: criterionScores.status,
       linkedAgency: criterionScores.linkedAgency,
+      aiQuote: criterionScores.aiQuote,
+      aiLocation: criterionScores.aiLocation,
+      quoteCheck: criterionScores.quoteCheck,
+      quoteCheckNote: criterionScores.quoteCheckNote,
     })
     .from(criterionScores)
     .where(eq(criterionScores.reviewId, reviewId))
@@ -74,7 +93,8 @@ export async function getResultIn(db: Db, reviewId: string): Promise<ResultDetai
   const [row] = await db.select({ review: reviews, plan: plans }).from(reviews).innerJoin(plans, eq(plans.id, reviews.planId)).where(eq(reviews.id, reviewId))
   if (!row) return null
   const { review, plan } = row
-  let result = resultView(await loadScores(db, reviewId))
+  const rows = await loadScores(db, reviewId)
+  let result = resultView(rows)
   const toSave = resultToSave(result)
   if (toSave && (toSave.overallScore !== review.overallScore || toSave.rating !== review.rating)) result = await saveResult(db, reviewId)
   const reference = shownPolicy(review, plan)
@@ -84,6 +104,8 @@ export async function getResultIn(db: Db, reviewId: string): Promise<ResultDetai
     result,
     missingDocuments: missingDocumentsOf(plan.missingDocuments, review.aiMissingDocuments),
     policy: { reference, location: review.policyReferenceLocation, confirmed: review.policyConfirmed },
+    evidence: evidenceOf(rows),
+    decided: whoDecided(review.kind, rows),
   }
 }
 

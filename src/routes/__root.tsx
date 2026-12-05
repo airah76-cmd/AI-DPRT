@@ -53,7 +53,10 @@ function RootDocument({ children }: { children: ReactNode }) {
           <div className="app-header-inner">
             <Link to="/" className="brand">
               <span className="brand-mark" aria-hidden="true">DP</span>
-              AI-DPRT
+              <span className="brand-text">
+                <span className="brand-name">AI-DPRT</span>
+                <span className="brand-sub">AI Disaster Planning Review Toolkit</span>
+              </span>
             </Link>
             <nav aria-label="Main" className="main-nav">
               <Link to="/" activeOptions={{ exact: true }} activeProps={{ className: 'active' }}>
