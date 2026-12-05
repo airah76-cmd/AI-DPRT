@@ -2,7 +2,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { PlanError, PlanNotFound } from '../components/plan-pages'
 import { PageLoading } from '../components/states'
 import { countPages } from '../lib/format'
-import { textSections } from '../lib/plan-text'
+import { sectionIds, textSections } from '../lib/plan-text'
 import { getPlan } from '../server/plans'
 
 export const Route = createFileRoute('/plans/$planId_/text')({
@@ -23,6 +23,7 @@ function PlanTextPage() {
   const params = { planId: plan.id }
   const pages = countPages(plan.planText)
   const sections = textSections(plan.planText)
+  const ids = sectionIds(sections)
 
   return (
     <main className="page narrow">
@@ -43,14 +44,14 @@ function PlanTextPage() {
         {sections.map(
           (s, i) =>
             s.page !== null && (
-              <a key={i} href={`#section-${i}`}>
+              <a key={i} href={`#${ids[i]}`}>
                 [p.{s.page}]
               </a>
             ),
         )}
       </nav>
       {sections.map((s, i) => (
-        <section key={i} id={`section-${i}`} className="card plan-page">
+        <section key={i} id={ids[i]} className="card plan-page">
           {s.page !== null && <h2 className="mono">[p.{s.page}]</h2>}
           <pre>{s.text || '(no text on this page)'}</pre>
         </section>

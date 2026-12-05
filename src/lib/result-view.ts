@@ -70,7 +70,8 @@ export type EvidenceRow = {
 /** The AI's quote for one critical item. `checkNote` is set when the quote was not matched as cited. */
 export type GapEvidence = { quote: string; section: string; page: number | null; checkNote: string }
 
-const PAGE = /\b(?:p|pp|page|ms|muka surat)\.?\s*(\d+)/i
+// Optional brackets, so "[p.2]" (the plan text's own marker) leaves no "[]" behind.
+const PAGE = /\[?\b(?:p|pp|page|ms|muka surat)\.?\s*(\d+)\]?/i
 
 /** "Perkara 3, p.2" → section "Perkara 3", page 2. The first page number found is the one linked. */
 export function locationParts(location: string): { section: string; page: number | null } {

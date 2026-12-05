@@ -108,6 +108,7 @@ describe('locationParts', () => {
     expect(locationParts('Perkara 3, p.2')).toEqual({ section: 'Perkara 3', page: 2 })
     expect(locationParts('p.14 · Seksyen 4.1')).toEqual({ section: 'Seksyen 4.1', page: 14 })
     expect(locationParts('Section 5, page 7')).toEqual({ section: 'Section 5', page: 7 })
+    expect(locationParts('Pelan dummy, [p.2]')).toEqual({ section: 'Pelan dummy', page: 2 })
   })
   it('has no page when none is given', () => {
     expect(locationParts('Lampiran A')).toEqual({ section: 'Lampiran A', page: null })

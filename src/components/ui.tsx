@@ -7,7 +7,7 @@ export function ScoreChip({ score }: { score: Score | undefined }) {
   return <span className={`score ${cls}`}>{scoreLabel(score)}</span>
 }
 
-export function Pill({ tone, children }: { tone: 'blue' | 'grey' | 'green' | 'red' | 'orange' | 'amber'; children: ReactNode }) {
+export function Pill({ tone, children }: { tone: 'blue' | 'teal' | 'grey' | 'green' | 'red' | 'orange' | 'amber'; children: ReactNode }) {
   return <span className={`pill ${tone}`}>{children}</span>
 }
 
